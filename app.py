@@ -109,8 +109,49 @@ def hent_nyheder(ticker: str, firmanavn: str):
         nyheds_liste.append(f"[Dansk Nyhed] {entry.title}")
     return nyheds_liste if nyheds_liste else ["Ingen nyere nyheder fundet."]
 
+def hent_tidligere_erfaring(ticker: str, aktuel_pris) -> str:
+    try:
+        sheet = hent_google_sheet()
+        records = sheet.get_all_records()
+        tidligere = [r for r in records if str(r.get("Ticker")).upper() == ticker.upper()]
+        if not tidligere or aktuel_pris == "N/A":
+            return "Ingen tidligere analyser af denne aktie i historikken."
+        
+        erfaringer = list()
+        for r in tidligere[-3:]:
+            gl_kurs = float(r.get("Kurs_ved_analyse", 0))
+            if gl_kurs > 0:
+                udvikling = ((float(aktuel_pris) - gl_kurs) / gl_kurs) * 100
+                anb = str(r.get("Anbefaling", "")).upper()
+                if "KØB" in anb:
+                    dom = "RAMTE PLET" if udvikling > 0 else "RAMTE FORKERT"
+                elif "SÆLG" in anb:
+                    dom = "RAMTE PLET" if udvikling < 0 else "RAMTE FORKERT"
+                else:
+                    dom = "NEUTRAL (HOLD)"
+                erfaringer.append(
+                    f"- Dato {r.get('Dato')}: Du anbefalede {anb} ved kurs {gl_kurs}. Kursen har siden ændret sig {udvikling:+.2f}% ({dom}). Din begrundelse dengang var: '{r.get('Begrundelse')}'"
+                )
+        return "\n".join(erfaringer) if erfaringer else "Ingen brugbar kurs-historik."
+    except Exception:
+        return "Kunne ikke hente tidligere erfaringer."
+
 def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
-    prompt = f"Analyser {noegletal['firmanavn']} ({ticker}) på dansk. Data: {noegletal['tekst']}. Nyheder: {' | '.join(nyheder)}"
+    erfaring = hent_tidligere_erfaring(ticker, noegletal['pris'])
+    prompt = f"""
+    Analyser {noegletal['firmanavn']} ({ticker}) på fejlfrit dansk.
+    Vurder nøgletal, tekniske indikatorer (RSI/SMA50) og aktuelle nyheder.
+    
+    VIGTIG SELVREFLEKSION (DINE TIDLIGERE VURDERINGER AF DENNE AKTIE):
+    {erfaring}
+    Brug denne historik aktivt: Hvis dine tidligere anbefalinger ramte forkert, så overvej hvilken årsag eller risiko du overså dengang, og nævn kort i din begrundelse hvordan dine tidligere vurderinger har klaret sig.
+    
+    --- NØGLETAL & TEKNIK ---
+    {noegletal['tekst']}
+    
+    --- AKTUELLE NYHEDER ---
+    {' | '.join(nyheder)}
+    """
     modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
     for forsoeg in range(3):
         valgt_model = modeller[forsoeg % len(modeller)]
@@ -126,6 +167,7 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
                 time.sleep(10)
                 continue
             raise e
+
 st.title("📈 Din Personlige AI-Aktieagent")
 
 C25_AKTIER = {
