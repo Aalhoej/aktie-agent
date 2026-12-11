@@ -1,0 +1,27 @@
+name: Automatisk Morgen Aktieagent
+
+on:
+  schedule:
+    - cron: '30 8 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent kode
+        uses: actions/checkout@v4
+      - name: Opsæt Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Installer pakker
+        run: pip install -r requirements.txt
+      - name: Kør aktie-scanning
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          NTFY_EMNE: ${{ secrets.NTFY_EMNE }}
+          SHEET_URL: ${{ secrets.SHEET_URL }}
+          GCP_JSON: ${{ secrets.GCP_JSON }}
+        run: python sky_scan.py
