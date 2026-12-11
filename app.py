@@ -176,6 +176,8 @@ with tab1:
         c2.metric("Anbefaling", vurdering['anbefaling'])
         c3.metric("Nyheds-score", f"{vurdering['sentiment_score']}/10")
         c4.metric("RSI", data['rsi'])
+        if not hist.empty:
+            st.line_chart(hist['Close'], height=220)
         st.info(vurdering['begrundelse'])
         if st.button("📌 Gem i Google Sheet", type="primary"):
             gem_i_historik(t_kode, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
@@ -197,12 +199,48 @@ with tab2:
         st.dataframe(resultater, use_container_width=True)
 
 with tab3:
+    st.subheader("🎯 Opfølgning: Ramte modellen rigtigt?")
     sheet = hent_google_sheet()
     records = sheet.get_all_records()
-    if records:
-        st.dataframe(pd.DataFrame(records), use_container_width=True)
-    else:
+    if not records:
         st.info("Google Sheet er tomt endnu.")
+    else:
+        df_hist = pd.DataFrame(records)
+        if st.button("🔄 Opdater med dagens aktuelle aktiekurser", type="primary"):
+            opdateret = list()
+            ramt, eval_antal = 0, 0
+            for _, row in df_hist.iterrows():
+                t = str(row["Ticker"])
+                gl_kurs = pd.to_numeric(row["Kurs_ved_analyse"], errors='coerce')
+                anb = str(row["Anbefaling"]).upper()
+                try:
+                    ny_kurs = yf.Ticker(t).info.get("currentPrice")
+                except Exception:
+                    ny_kurs = None
+                if ny_kurs and pd.notna(gl_kurs) and gl_kurs > 0:
+                    pct = ((ny_kurs - gl_kurs) / gl_kurs) * 100
+                    if "KØB" in anb:
+                        eval_antal += 1
+                        status = "✅ Rigtigt" if pct > 0 else "❌ Forkert"
+                        if pct > 0:
+                            ramt += 1
+                    elif "SÆLG" in anb:
+                        eval_antal += 1
+                        status = "✅ Rigtigt" if pct < 0 else "❌ Forkert"
+                        if pct < 0:
+                            ramt += 1
+                    else:
+                        status = "➖ HOLD"
+                    opdateret.append({
+                        "Dato": row["Dato"], "Aktie": t, "Anbefaling": anb,
+                        "Dengang": gl_kurs, "I dag": ny_kurs, "Udvikling": f"{pct:+.2f}%", "Resultat": status
+                    })
+            if eval_antal > 0:
+                st.metric("Samlet træfsikkerhed", f"{(ramt / eval_antal) * 100:.1f}% ({ramt}/{eval_antal})")
+            st.dataframe(opdateret, use_container_width=True)
+        else:
+            st.dataframe(df_hist, use_container_width=True)
+
 
 
 
