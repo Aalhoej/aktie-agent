@@ -45,6 +45,32 @@ def send_notifikation(ticker, firmanavn, anbefaling, pris, valuta, begrundelse):
         except Exception:
             pass
 
+def hent_tidligere_erfaring(records, ticker: str, aktuel_pris) -> str:
+    try:
+        tidligere = [r for r in records if str(r.get("Ticker")).upper() == ticker.upper()]
+        if not tidligere or aktuel_pris == "N/A":
+            return "Ingen tidligere analyser af denne aktie."
+        erfaringer = list()
+        for r in tidligere[-3:]:
+            gl_kurs = float(r.get("Kurs_ved_analyse", 0))
+            if gl_kurs > 0:
+                udvikling = ((float(aktuel_pris) - gl_kurs) / gl_kurs) * 100
+                anb = str(r.get("Anbefaling", "")).upper()
+                if "KØB" in anb:
+                    dom = "RAMTE PLET" if udvikling > 0 else "RAMTE FORKERT"
+                elif "SÆLG" in anb:
+                    dom = "RAMTE PLET" if udvikling < 0 else "RAMTE FORKERT"
+                else:
+                    dom = "NEUTRAL (HOLD)"
+                erfaringer.append(
+                    f"- Dato {r.get('Dato')}: Anbefalede {anb} ved kurs {gl_kurs}. Kursændring siden: {udvikling:+.2f}% ({dom}). Årsag dengang: '{r.get('Begrundelse')}'"
+                )
+        return "\n".join(erfaringer) if erfaringer else "Ingen brugbar kurs-historik."
+    except Exception:
+        return "Ingen tidligere erfaringer."
+
+alle_tidligere_records = sheet.get_all_records()
+
 for i, ticker in enumerate(FAVORIT_AKTIER):
     try:
         info = yf.Ticker(ticker).info
@@ -59,7 +85,14 @@ for i, ticker in enumerate(FAVORIT_AKTIER):
         for entry in feedparser.parse(rss_url).entries[:4]:
             nyheder.append(entry.title)
 
-        prompt = f"Analyser {firmanavn} ({ticker}). Kurs: {pris} {valuta}, P/E: {info.get('trailingPE', 'N/A')}. Nyheder: {' | '.join(nyheder)}"
+        erfaring = hent_tidligere_erfaring(alle_tidligere_records, ticker, pris)
+        prompt = f"""
+        Analyser {firmanavn} ({ticker}). Kurs: {pris} {valuta}, P/E: {info.get('trailingPE', 'N/A')}.
+        Dine tidligere vurderinger af denne aktie:
+        {erfaring}
+        Lær af dine tidligere træffere/forbiere og inddrag det i din vurdering.
+        Aktuelle nyheder: {' | '.join(nyheder)}
+        """
         response = ai_client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=prompt,
@@ -82,3 +115,4 @@ for i, ticker in enumerate(FAVORIT_AKTIER):
         pass
     if i < len(FAVORIT_AKTIER) - 1:
         time.sleep(5)
+
