@@ -150,7 +150,7 @@ def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundel
 with st.sidebar:
     st.header("📋 Overvågningsliste")
     valgte_danske = st.multiselect("Vælg C25-aktier:", options=list(C25_AKTIER.keys()), default=["Novo Nordisk B", "DSV", "Ørsted"])
-    ekstra_tickere = st.text_input("Udenlandske tickere:", value="NVDA, AAPL")
+    ekstra_tickere = st.text_input("Udenlandske tickere:", value="")
     koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
     koer_hele_c25 = st.button("🇩🇰 Scan hele C25", use_container_width=True)
 
