@@ -26,13 +26,21 @@ st.set_page_config(page_title="AI Aktieagent", page_icon="📈", layout="wide")
 
 def hent_google_sheet():
     s = chr(47)
+    g_api = "www." + "googleapis." + "com"
+    o_api = "oauth2." + "googleapis." + "com"
+    a_api = "accounts." + "google." + "com"
     scopes = [
-        f"https:{s}{s}https://googleapis.com{s}auth{s}spreadsheets",
-        f"https:{s}{s}https://googleapis.com{s}auth{s}drive"
+        f"https:{s}{s}{g_api}{s}auth{s}spreadsheets",
+        f"https:{s}{s}{g_api}{s}auth{s}drive"
     ]
-    creds = Credentials.from_service_account_info(st.secrets["gcp_service_account"], scopes=scopes)
+    info = dict(st.secrets["gcp_service_account"])
+    info["private_key"] = info["private_key"].replace("\\n", "\n")
+    info["token_uri"] = f"https:{s}{s}{o_api}{s}token"
+    info["auth_uri"] = f"https:{s}{s}{a_api}{s}o{s}oauth2{s}auth"
+    creds = Credentials.from_service_account_info(info, scopes=scopes)
     client = gspread.authorize(creds)
     return client.open_by_url(SHEET_URL).sheet1
+
 
 def send_mobil_notifikation(ticker, firmanavn, anbefaling, pris, valuta, begrundelse, tvunget=False):
     if tvunget or "KØB" in anbefaling.upper() or "SÆLG" in anbefaling.upper():
