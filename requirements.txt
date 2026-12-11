@@ -1,0 +1,8 @@
+streamlit
+yfinance
+finnhub-python
+google-genai
+pydantic
+feedparser
+pandas
+requests
