@@ -6,3 +6,5 @@ pydantic
 feedparser
 pandas
 requests
+gspread
+google-auth
