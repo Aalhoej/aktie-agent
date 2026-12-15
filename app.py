@@ -153,7 +153,7 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     {' | '.join(nyheder)}
     """
     modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
-    for forsoeg in range(3):
+    for forsoeg in range(4):
         valgt_model = modeller[forsoeg % len(modeller)]
         try:
             response = ai_client.models.generate_content(
@@ -163,10 +163,11 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
             )
             return json.loads(response.text)
         except Exception as e:
-            if ("503" in str(e) or "429" in str(e)) and forsoeg < 2:
-                time.sleep(10)
+            if forsoeg < 3:
+                time.sleep(5)
                 continue
             raise e
+
 
 st.title("📈 Din Personlige AI-Aktieagent")
 
