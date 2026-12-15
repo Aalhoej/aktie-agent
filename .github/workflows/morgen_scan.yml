@@ -1,8 +1,9 @@
-name: Automatisk Morgen Aktieagent
+name: Automatisk C25 Aktieagent (09:30 og 16:00)
 
 on:
   schedule:
     - cron: '30 8 * * 1-5'
+    - cron: '0 15 * * 1-5'
   workflow_dispatch:
 
 jobs:
@@ -17,11 +18,11 @@ jobs:
           python-version: '3.11'
       - name: Installer pakker
         run: pip install -r requirements.txt
-      - name: Kør aktie-scanning
+      - name: Kør C25-scanning
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           NTFY_EMNE: ${{ secrets.NTFY_EMNE }}
           SHEET_URL: ${{ secrets.SHEET_URL }}
           GCP_JSON: ${{ secrets.GCP_JSON }}
         run: python sky_scan.py
+
