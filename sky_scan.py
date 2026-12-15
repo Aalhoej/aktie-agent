@@ -1,6 +1,7 @@
 import time
 import os
 import json
+import socket
 import urllib.parse
 import requests
 import feedparser
@@ -11,12 +12,14 @@ from google.oauth2.service_account import Credentials
 from pydantic import BaseModel, Field
 from datetime import datetime
 
+# Tving alle netværkskald til at stoppe efter maks. 15 sekunder, så scriptet aldrig hænger
+socket.setdefaulttimeout(15)
+
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 NTFY_EMNE = os.environ["NTFY_EMNE"]
 SHEET_URL = os.environ["SHEET_URL"]
 GCP_INFO = json.loads(os.environ["GCP_JSON"])
 
-# Alle 25 aktier i det danske C25-indeks
 C25_AKTIER = [
     "NOVO-B.CO", "DSV.CO", "VWS.CO", "ORSTED.CO", "DANSKE.CO",
     "CARL-B.CO", "MAERSK-B.CO", "MAERSK-A.CO", "NSIS-B.CO", "GMAB.CO",
@@ -55,7 +58,6 @@ def hent_tidligere_erfaring(records, ticker: str, aktuel_pris) -> str:
         if not tidligere or aktuel_pris == "N/A":
             return "Ingen tidligere analyser af denne aktie i databasen."
         erfaringer = list()
-        # Hent de seneste 5 vurderinger for at se både kort og lidt længere historik
         for r in tidligere[-5:]:
             gl_kurs = float(r.get("Kurs_ved_analyse", 0))
             if gl_kurs > 0:
@@ -77,15 +79,19 @@ def hent_tidligere_erfaring(records, ticker: str, aktuel_pris) -> str:
 alle_tidligere_records = sheet.get_all_records()
 
 for i, ticker in enumerate(C25_AKTIER):
+    print(f"[{i+1}/{len(C25_AKTIER)}] Henter data for {ticker}...", flush=True)
     try:
         aktie = yf.Ticker(ticker)
+        hist = aktie.history(period="3mo")
+        if hist.empty:
+            print(f"Ingen kursdata for {ticker}, springer over.", flush=True)
+            continue
+            
+        pris = round(float(hist['Close'].iloc[-1]), 2)
         info = aktie.info
         firmanavn = info.get("shortName", ticker)
-        pris = info.get("currentPrice", "N/A")
         valuta = info.get("currency", "DKK")
         
-        # Hent tekniske nøgletal (3 mdr. trend og RSI)
-        hist = aktie.history(period="3mo")
         teknik_info = ""
         if len(hist) > 14:
             udvikling_3m = ((hist['Close'].iloc[-1] - hist['Close'].iloc[0]) / hist['Close'].iloc[0]) * 100
@@ -95,12 +101,12 @@ for i, ticker in enumerate(C25_AKTIER):
             rsi = 100 - (100 / (1 + (gain / loss).iloc[-1]))
             teknik_info = f"3 mdr. udvikling: {udvikling_3m:.2f}%, RSI(14): {rsi:.1f}"
 
-        # Hent danske nyheder
         nyheder = list()
         soegeord = urllib.parse.quote(f"{firmanavn} aktie")
         domaene = "news." + "google." + "com"
         rss_url = f"https:{s}{s}{domaene}{s}rss{s}search?q={soegeord}&hl=da&gl=DK&ceid=DK:da"
-        for entry in feedparser.parse(rss_url).entries[:5]:
+        feed = feedparser.parse(rss_url)
+        for entry in feed.entries[:5]:
             nyheder.append(entry.title)
 
         erfaring = hent_tidligere_erfaring(alle_tidligere_records, ticker, pris)
@@ -114,7 +120,7 @@ for i, ticker in enumerate(C25_AKTIER):
         {erfaring}
         
         INSTRUKTION OM LÆRING:
-        Gennemgå dine tidligere kald ovenfor. Hvis du tidligere anbefalede KØB eller SÆLG og ramte forkert, skal du analysere hvorfor (f.eks. om du overreagerede på kortsigtede nyheder eller overså en teknisk trend) og justere din dømmekraft denne gang. Nævn kort i din begrundelse hvad du har lært af tidligere kald.
+        Gennemgå dine tidligere kald ovenfor. Hvis du tidligere anbefalede KØB eller SÆLG og ramte forkert, skal du analysere hvorfor og justere din dømmekraft denne gang. Nævn kort i din begrundelse hvad du har lært af tidligere kald.
         
         SENESTE DANSKE NYHEDER:
         {' | '.join(nyheder)}
@@ -122,7 +128,7 @@ for i, ticker in enumerate(C25_AKTIER):
 
         modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
         vurdering = None
-        for forsoeg in range(4):
+        for forsoeg in range(3):
             valgt_model = modeller[forsoeg % len(modeller)]
             try:
                 response = ai_client.models.generate_content(
@@ -132,7 +138,8 @@ for i, ticker in enumerate(C25_AKTIER):
                 )
                 vurdering = json.loads(response.text)
                 break
-            except Exception:
+            except Exception as e:
+                print(f"AI-fejl for {ticker} (forsøg {forsoeg+1}): {e}", flush=True)
                 time.sleep(5)
                 
         if vurdering:
@@ -141,16 +148,15 @@ for i, ticker in enumerate(C25_AKTIER):
                 datetime.now().strftime("%Y-%m-%d %H:%M"),
                 ticker,
                 firmanavn,
-                float(pris) if pris != "N/A" else 0.0,
+                pris,
                 valuta,
                 vurdering["anbefaling"].upper(),
                 int(vurdering["sentiment_score"]),
                 vurdering["begrundelse"]
             ])
-    except Exception:
-        pass
+            print(f"Færdig med {ticker}: {vurdering['anbefaling']}", flush=True)
+    except Exception as e:
+        print(f"Sprang over {ticker} pga. fejl: {e}", flush=True)
         
     if i < len(C25_AKTIER) - 1:
-        time.sleep(5)
-
-
+        time.sleep(4)
