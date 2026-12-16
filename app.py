@@ -259,8 +259,10 @@ with tab3:
             # Rens historiske kurser og ret gamle 10x/100x talfejl
             df_hist["Kurs_num"] = pd.to_numeric(df_hist["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
 
-            df_hist["Median_kurs"] = df_hist.groupby("Ticker")["Kurs_num"].transform("median")
-            df_hist.loc[df_hist["Kurs_num"] > df_hist["Median_kurs"] * 5, "Kurs_num"] = df_hist["Kurs_num"] / 100
+                        for _ in range(2):
+                min_kurs = df_hist.groupby("Ticker")["Kurs_num"].transform("min")
+                df_hist.loc[df_hist["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df_hist["Kurs_num"] / 10
+
             
             # Hent live-kurs ÉN gang per unik ticker
             unikke_tickere = df_hist["Ticker"].dropna().unique()
@@ -328,8 +330,10 @@ with tab4:
         df = df[df["Kurs_num"] > 0].copy()
         
         # Ret gamle 10x/100x talfejl i historikken (f.eks. Ørsted/Tryg)
-        df["Median_kurs"] = df.groupby("Ticker")["Kurs_num"].transform("median")
-        df.loc[df["Kurs_num"] > df["Median_kurs"] * 5, "Kurs_num"] = df["Kurs_num"] / 100
+               for _ in range(2):
+            min_kurs = df.groupby("Ticker")["Kurs_num"].transform("min")
+            df.loc[df["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df["Kurs_num"] / 10
+
         
         df["Tidspunkt"] = pd.to_datetime(df["Dato"], errors="coerce")
         df = df.dropna(subset=["Tidspunkt"]).sort_values("Tidspunkt")
