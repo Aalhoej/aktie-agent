@@ -12,7 +12,6 @@ from google.oauth2.service_account import Credentials
 from pydantic import BaseModel, Field
 from datetime import datetime
 
-# Tving alle netværkskald til at stoppe efter maks. 15 sekunder, så scriptet aldrig hænger
 socket.setdefaulttimeout(15)
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
@@ -34,7 +33,15 @@ s = chr(47)
 g_api = "www." + "googleapis." + "com"
 scopes = [f"https:{s}{s}{g_api}{s}auth{s}spreadsheets", f"https:{s}{s}{g_api}{s}auth{s}drive"]
 creds = Credentials.from_service_account_info(GCP_INFO, scopes=scopes)
-sheet = gspread.authorize(creds).open_by_url(SHEET_URL).sheet1
+spreadsheet = gspread.authorize(creds).open_by_url(SHEET_URL)
+sheet = spreadsheet.sheet1
+
+# Hent eller opret fanen 'Læringslog' automatisk
+try:
+    laerings_sheet = spreadsheet.worksheet("Læringslog")
+except gspread.WorksheetNotFound:
+    laerings_sheet = spreadsheet.add_worksheet(title="Læringslog", rows="1000", cols="6")
+    laerings_sheet.append_row(["Dato", "Ticker", "Anbefaling", "Udvikling_pct", "Resultat", "Laeringsnote"])
 
 class AktieVurdering(BaseModel):
     anbefaling: str = Field(description="Skal være enten KØB, HOLD eller SÆLG")
@@ -42,26 +49,39 @@ class AktieVurdering(BaseModel):
     begrundelse: str = Field(description="Grundig sammenfatning på dansk inkl. refleksion over tidligere kald")
     risici: list[str] = Field(description="De 2 største risikofaktorer")
 
-def send_notifikation(ticker, firmanavn, anbefaling, pris, valuta, begrundelse):
-    if "KØB" in anbefaling.upper() or "SÆLG" in anbefaling.upper():
-        url = f"https:{s}{s}ntfy.sh{s}{NTFY_EMNE}"
-        titel = f"{anbefaling.upper()}: {firmanavn} ({ticker})".encode("utf-8")
-        besked = f"Kurs: {pris} {valuta}\n\n{begrundelse[:220]}".encode("utf-8")
-        try:
-            requests.post(url, data=besked, headers={"Title": titel}, timeout=10)
-        except Exception:
-            pass
+def send_notifikation(titel_tekst, besked_tekst):
+    url = f"https:{s}{s}ntfy.sh{s}{NTFY_EMNE}"
+    try:
+        requests.post(
+            url,
+            data=besked_tekst.encode("utf-8"),
+            headers={"Title": titel_tekst.encode("utf-8")},
+            timeout=10
+        )
+    except Exception:
+        pass
+
+def hent_generelle_laeringsnoter() -> str:
+    try:
+        noter = laerings_sheet.get_all_records()
+        if not noter:
+            return "Ingen tværgående læringsnoter gemt endnu."
+        linjer = []
+        for n in noter[-10:]:
+            linjer.append(f"- [{n.get('Dato')}] {n.get('Ticker')} ({n.get('Anbefaling')} -> {n.get('Resultat')}, {n.get('Udvikling_pct')}%): {n.get('Laeringsnote')}")
+        return "\n".join(linjer)
+    except Exception:
+        return "Kunne ikke indlæse læringslog."
 
 def hent_tidligere_erfaring(records, ticker: str, aktuel_pris) -> str:
     try:
         tidligere = [r for r in records if str(r.get("Ticker")).upper() == ticker.upper()]
         if not tidligere or aktuel_pris == "N/A":
             return "Ingen tidligere analyser af denne aktie i databasen."
-        erfaringer = list()
+        erfaringer = []
         for r in tidligere[-5:]:
-           ra_val = str(r.get("Kurs_ved_analyse", 0)).replace(",", ".")
-           gl_kurs = float(ra_val) if ra_val else 0.0
-
+            ra_val = str(r.get("Kurs_ved_analyse", 0)).replace(",", ".")
+            gl_kurs = float(ra_val) if ra_val else 0.0
             if gl_kurs > 0:
                 udvikling = ((float(aktuel_pris) - gl_kurs) / gl_kurs) * 100
                 anb = str(r.get("Anbefaling", "")).upper()
@@ -79,6 +99,8 @@ def hent_tidligere_erfaring(records, ticker: str, aktuel_pris) -> str:
         return "Ingen tidligere erfaringer."
 
 alle_tidligere_records = sheet.get_all_records()
+generel_laering = hent_generelle_laeringsnoter()
+dagens_nye_kurser = {}
 
 for i, ticker in enumerate(C25_AKTIER):
     print(f"[{i+1}/{len(C25_AKTIER)}] Henter data for {ticker}...", flush=True)
@@ -90,6 +112,7 @@ for i, ticker in enumerate(C25_AKTIER):
             continue
             
         pris = round(float(hist['Close'].iloc[-1]), 2)
+        dagens_nye_kurser[ticker] = pris
         info = aktie.info
         firmanavn = info.get("shortName", ticker)
         valuta = info.get("currency", "DKK")
@@ -103,7 +126,7 @@ for i, ticker in enumerate(C25_AKTIER):
             rsi = 100 - (100 / (1 + (gain / loss).iloc[-1]))
             teknik_info = f"3 mdr. udvikling: {udvikling_3m:.2f}%, RSI(14): {rsi:.1f}"
 
-        nyheder = list()
+        nyheder = []
         soegeord = urllib.parse.quote(f"{firmanavn} aktie")
         domaene = "news." + "google." + "com"
         rss_url = f"https:{s}{s}{domaene}{s}rss{s}search?q={soegeord}&hl=da&gl=DK&ceid=DK:da"
@@ -118,11 +141,14 @@ for i, ticker in enumerate(C25_AKTIER):
         NØGLETAL & TEKNIK:
         Kurs: {pris} {valuta}, P/E: {info.get('trailingPE', 'N/A')}, Forward P/E: {info.get('forwardPE', 'N/A')}, {teknik_info}
         
-        DINE TIDLIGERE KALD PÅ DENNE AKTIE (SELVREFLEKSION):
+        DINE TIDLIGERE KALD PÅ DENNE AKTIE:
         {erfaring}
         
-        INSTRUKTION OM LÆRING:
-        Gennemgå dine tidligere kald ovenfor. Hvis du tidligere anbefalede KØB eller SÆLG og ramte forkert, skal du analysere hvorfor og justere din dømmekraft denne gang. Nævn kort i din begrundelse hvad du har lært af tidligere kald.
+        TVÆRGÅENDE LÆRINGSNOTER FRA TIDLIGERE DAGES EVALUERINGER (BRUG DISSE AKTIVT):
+        {generel_laering}
+        
+        INSTRUKTION OM BESLUTNING:
+        Brug både din historik på denne specifikke aktie og de tværgående læringsnoter ovenfor til at undgå gentagne fejl (f.eks. at købe for tidligt på faldende trend eller overvurdere nøgletal uden momentum).
         
         SENESTE DANSKE NYHEDER:
         {' | '.join(nyheder)}
@@ -145,21 +171,80 @@ for i, ticker in enumerate(C25_AKTIER):
                 time.sleep(5)
                 
         if vurdering:
-            send_notifikation(ticker, firmanavn, vurdering["anbefaling"], pris, valuta, vurdering["begrundelse"])
+            anb = vurdering["anbefaling"].upper()
+            if "KØB" in anb or "SÆLG" in anb:
+                send_notifikation(f"{anb}: {firmanavn} ({ticker})", f"Kurs: {pris} {valuta}\n\n{vurdering['begrundelse'][:220]}")
             sheet.append_row([
-    datetime.now().strftime("%Y-%m-%d %H:%M"),
-    ticker,
-    firmanavn,
-    pris,
-    valuta,
-    vurdering["anbefaling"].upper(),
-    int(vurdering["sentiment_score"]),
-    vurdering["begrundelse"]
-], value_input_option="USER_ENTERED")
-
-            print(f"Færdig med {ticker}: {vurdering['anbefaling']}", flush=True)
+                datetime.now().strftime("%Y-%m-%d %H:%M"),
+                ticker,
+                firmanavn,
+                pris,
+                valuta,
+                anb,
+                int(vurdering["sentiment_score"]),
+                vurdering["begrundelse"]
+            ], value_input_option="USER_ENTERED")
+            print(f"Færdig med {ticker}: {anb}", flush=True)
     except Exception as e:
         print(f"Sprang over {ticker} pga. fejl: {e}", flush=True)
         
     if i < len(C25_AKTIER) - 1:
         time.sleep(4)
+# --- DAGENS EVALUERING & LÆRINGSNOTER (Kører ved eftermiddagsscanningen) ---
+nu = datetime.now()
+if nu.hour >= 13:  # UTC tid >= 13 svarer til kl. 14:00+ dansk tid
+    print("Evaluerer dagens morgen-anbefalinger og genererer læringsnoter...", flush=True)
+    i_dag_str = nu.strftime("%Y-%m-%d")
+    eksisterende_noter = laerings_sheet.get_all_records()
+    allerede_evalueret = {(str(n.get("Dato")), str(n.get("Ticker"))) for n in eksisterende_noter}
+    
+    # Find dagens tidligste måling for hver aktie
+    dagens_records = [r for r in alle_tidligere_records if str(r.get("Dato", "")).startswith(i_dag_str)]
+    morgen_kald = {}
+    for r in dagens_records:
+        t = str(r.get("Ticker"))
+        if t not in morgen_kald:
+            morgen_kald[t] = r
+
+    dagens_opsummering_besked = []
+    for ticker, m_row in morgen_kald.items():
+        anb = str(m_row.get("Anbefaling", "")).upper()
+        if ("KØB" in anb or "SÆLG" in anb) and ticker in dagens_nye_kurser and (i_dag_str, ticker) not in allerede_evalueret:
+            ra_m = str(m_row.get("Kurs_ved_analyse", 0)).replace(",", ".")
+            m_kurs = float(ra_m) if ra_m else 0.0
+            e_kurs = dagens_nye_kurser[ticker]
+            
+            if m_kurs > 0:
+                pct = ((e_kurs - m_kurs) / m_kurs) * 100
+                ramte_rigtigt = (pct > 0) if "KØB" in anb else (pct < 0)
+                resultat_tekst = "RIGTIGT" if ramte_rigtigt else "FORKERT"
+                
+                eval_prompt = (
+                    f"Du anbefalede {anb} på {ticker} i morges ved kurs {m_kurs}. "
+                    f"Her til eftermiddag er kursen {e_kurs} (en ændring på {pct:+.2f}%), så dit kald ramte {resultat_tekst}. "
+                    f"Din oprindelige begrundelse i morges var: '{m_row.get('Begrundelse')}'. "
+                    f"Skriv en ultrakort, konkret læringsnote på maks 2 sætninger på dansk om, hvad der potentielt var årsagen til, "
+                    f"at kaldet ramte {resultat_tekst} (f.eks. RSI-niveau, manglende momentum, for tidligt køb i faldende trend eller stærk trend), "
+                    f"og hvad du skal huske til fremtidige beslutninger."
+                )
+                try:
+                    res = ai_client.models.generate_content(
+                        model="gemini-3.5-flash",
+                        contents=eval_prompt,
+                        config={"temperature": 0.2}
+                    )
+                    note = res.text.strip().replace("\n", " ")
+                    laerings_sheet.append_row(
+                        [i_dag_str, ticker, anb, round(pct, 2), resultat_tekst, note],
+                        value_input_option="USER_ENTERED"
+                    )
+                    ikon = "✅" if ramte_rigtigt else "❌"
+                    dagens_opsummering_besked.append(f"{ikon} {ticker} ({anb} -> {pct:+.2f}%): {note}")
+                except Exception as e:
+                    print(f"Kunne ikke generere læringsnote for {ticker}: {e}", flush=True)
+
+    if dagens_opsummering_besked:
+        send_notifikation(
+            f"📊 Dagens Læringslog ({i_dag_str})",
+            "\n\n".join(dagens_opsummering_besked)[:900]
+        )
