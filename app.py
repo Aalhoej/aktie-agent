@@ -311,6 +311,94 @@ with tab3:
                 st.warning("Ingen gyldige rækker at vise med det valgte filter.")
         else:
             st.dataframe(df_hist.iloc[::-1], use_container_width=True)
+with tab4:
+    st.subheader("📅 Dagens udvikling: Morgen (ca. 09:30) vs. Eftermiddag (ca. 16:00)")
+    sheet = hent_google_sheet()
+    records = sheet.get_all_records()
+    
+    if not records:
+        st.info("Ingen data i Google Sheet endnu.")
+    else:
+        df = pd.DataFrame(records)
+        # Rens kurser (erstat dansk komma med punktum) og fjern 0-kurser
+        df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce")
+        df = df[df["Kurs_num"] > 0].copy()
+        
+        # Udtræk dato og klokkeslæt
+        df["Tidspunkt"] = pd.to_datetime(df["Dato"], errors="coerce")
+        df = df.dropna(subset=["Tidspunkt"]).sort_values("Tidspunkt")
+        df["Kun_dato"] = df["Tidspunkt"].dt.strftime("%Y-%m-%d")
+        
+        tilgaengelige_datoer = sorted(df["Kun_dato"].unique(), reverse=True)
+        valgt_dato = st.selectbox("Vælg dato:", options=tilgaengelige_datoer)
+        
+        df_dag = df[df["Kun_dato"] == valgt_dato]
+        sammenligning = []
+        
+        for ticker, gruppe in df_dag.groupby("Ticker"):
+            # Morgen = dagens første måling (typisk kl. 09:30)
+            morgen = gruppe.iloc[0]
+            # Eftermiddag = dagens sidste måling (typisk kl. 16:00/16:30)
+            eftermiddag = gruppe.iloc[-1]
+            
+            m_tid = morgen["Tidspunkt"].strftime("%H:%M")
+            e_tid = eftermiddag["Tidspunkt"].strftime("%H:%M")
+            
+            # Kun medtag hvis der er mindst 2 målinger på dagen (eller vis status hvis kun 1)
+            m_kurs = morgen["Kurs_num"]
+            e_kurs = eftermiddag["Kurs_num"]
+            diff_kr = e_kurs - m_kurs
+            diff_pct = ((e_kurs - m_kurs) / m_kurs) * 100
+            
+            anb_morgen = str(morgen["Anbefaling"]).upper()
+            
+            # Visuel illustration af kursretning
+            if m_tid == e_tid:
+                retning = "⏳ Afventer kl. 16:30"
+            elif diff_pct > 0.05:
+                retning = f"📈 Op (+{diff_pct:.2f}%)"
+            elif diff_pct < -0.05:
+                retning = f"📉 Ned ({diff_pct:.2f}%)"
+            else:
+                retning = f"➡️ Uændret ({diff_pct:+.2f}%)"
+                
+            # Vurdering af morgenens kald
+            if m_tid == e_tid:
+                dom = "-"
+            elif "KØB" in anb_morgen:
+                dom = "✅ Ramte plet" if diff_pct > 0 else "❌ Ramte forkert"
+            elif "SÆLG" in anb_morgen:
+                dom = "✅ Ramte plet" if diff_pct < 0 else "❌ Ramte forkert"
+            else:
+                dom = "➖ HOLD"
+                
+            sammenligning.append({
+                "Aktie": f"{morgen['Virksomhed']} ({ticker})",
+                "Ticker": ticker,
+                "Anbefaling (Morgen)": anb_morgen,
+                f"Kurs ({m_tid})": round(m_kurs, 2),
+                f"Kurs ({e_tid})": round(e_kurs, 2),
+                "Ændring (kr.)": round(diff_kr, 2),
+                "Ændring (%)": round(diff_pct, 2),
+                "Udvikling": retning,
+                "Dom": dom
+            })
+            
+        if sammenligning:
+            df_res = pd.DataFrame(sammenligning)
+            
+            # Vis visuelt søjlediagram over dagens udvikling i %
+            st.markdown("#### 📊 Visuel oversigt: Dagens kursudvikling (%)")
+            chart_data = df_res.set_index("Ticker")["Ændring (%)"]
+            st.bar_chart(chart_data, color="#29b5e8")
+            
+            # Vis tabel med tal, pile og anbefaling
+            st.markdown("#### 📋 Detaljeret tabel")
+            st.dataframe(
+                df_res.drop(columns=["Ticker", "Ændring (%)"]),
+                use_container_width=True,
+                hide_index=True
+            )
 
 
 
