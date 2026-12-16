@@ -257,7 +257,7 @@ with tab3:
             ramt, eval_antal = 0, 0
             
             # Rens historiske kurser og ret gamle 10x/100x talfejl
-           df_hist["Kurs_num"] = pd.to_numeric(df_hist["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
+            df_hist["Kurs_num"] = pd.to_numeric(df_hist["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
 
             df_hist["Median_kurs"] = df_hist.groupby("Ticker")["Kurs_num"].transform("median")
             df_hist.loc[df_hist["Kurs_num"] > df_hist["Median_kurs"] * 5, "Kurs_num"] = df_hist["Kurs_num"] / 100
