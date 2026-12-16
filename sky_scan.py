@@ -147,15 +147,16 @@ for i, ticker in enumerate(C25_AKTIER):
         if vurdering:
             send_notifikation(ticker, firmanavn, vurdering["anbefaling"], pris, valuta, vurdering["begrundelse"])
             sheet.append_row([
-                datetime.now().strftime("%Y-%m-%d %H:%M"),
-                ticker,
-                firmanavn,
-                pris,
-                valuta,
-                vurdering["anbefaling"].upper(),
-                int(vurdering["sentiment_score"]),
-                vurdering["begrundelse"]
-            ])
+    datetime.now().strftime("%Y-%m-%d %H:%M"),
+    ticker,
+    firmanavn,
+    pris,
+    valuta,
+    vurdering["anbefaling"].upper(),
+    int(vurdering["sentiment_score"]),
+    vurdering["begrundelse"]
+], value_input_option="USER_ENTERED")
+
             print(f"Færdig med {ticker}: {vurdering['anbefaling']}", flush=True)
     except Exception as e:
         print(f"Sprang over {ticker} pga. fejl: {e}", flush=True)
