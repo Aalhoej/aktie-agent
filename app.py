@@ -259,9 +259,9 @@ with tab3:
             # Rens historiske kurser og ret gamle 10x/100x talfejl
             df_hist["Kurs_num"] = pd.to_numeric(df_hist["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
 
-        for _ in range(2):
-            min_kurs = df_hist.groupby("Ticker")["Kurs_num"].transform("min")
-            df_hist.loc[df_hist["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df_hist["Kurs_num"] / 10
+            for _ in range(2):
+                min_kurs = df_hist.groupby("Ticker")["Kurs_num"].transform("min")
+                df_hist.loc[df_hist["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df_hist["Kurs_num"] / 10
 
             
             # Hent live-kurs ÉN gang per unik ticker
