@@ -249,17 +249,37 @@ with tab3:
         st.info("Google Sheet er tomt endnu.")
     else:
         df_hist = pd.DataFrame(records)
+        
+        kun_koeb_saelg = st.checkbox("Vis kun KØB og SÆLG signaler", value=False)
+        
         if st.button("🔄 Opdater med dagens aktuelle aktiekurser", type="primary"):
             opdateret = list()
             ramt, eval_antal = 0, 0
+            
+            # 1. Hent kun live-kurs ÉN gang per unik ticker (gør appen meget hurtigere)
+            unikke_tickere = df_hist["Ticker"].dropna().unique()
+            live_kurser = {}
+            with st.spinner("Henter live-kurser..."):
+                for t in unikke_tickere:
+                    try:
+                        info = yf.Ticker(str(t)).info
+                        live_kurser[str(t)] = info.get("currentPrice") or info.get("regularMarketPrice")
+                    except Exception:
+                        live_kurser[str(t)] = None
+
+            # 2. Sammenlign med historikken
             for _, row in df_hist.iterrows():
                 t = str(row["Ticker"])
-                gl_kurs = pd.to_numeric(row["Kurs_ved_analyse"], errors='coerce')
                 anb = str(row["Anbefaling"]).upper()
-                try:
-                    ny_kurs = yf.Ticker(t).info.get("currentPrice")
-                except Exception:
-                    ny_kurs = None
+                
+                if kun_koeb_saelg and "HOLD" in anb:
+                    continue
+                
+                # Ret dansk komma til punktum før konvertering til tal
+                ra_kurs = str(row["Kurs_ved_analyse"]).replace(",", ".")
+                gl_kurs = pd.to_numeric(ra_kurs, errors='coerce')
+                ny_kurs = live_kurser.get(t)
+                
                 if ny_kurs and pd.notna(gl_kurs) and gl_kurs > 0:
                     pct = ((ny_kurs - gl_kurs) / gl_kurs) * 100
                     if "KØB" in anb:
@@ -274,15 +294,24 @@ with tab3:
                             ramt += 1
                     else:
                         status = "➖ HOLD"
+                        
                     opdateret.append({
                         "Dato": row["Dato"], "Aktie": t, "Anbefaling": anb,
-                        "Dengang": gl_kurs, "I dag": ny_kurs, "Udvikling": f"{pct:+.2f}%", "Resultat": status
+                        "Dengang": round(gl_kurs, 2), "I dag": round(ny_kurs, 2), 
+                        "Udvikling": f"{pct:+.2f}%", "Resultat": status
                     })
+                    
             if eval_antal > 0:
-                st.metric("Samlet træfsikkerhed", f"{(ramt / eval_antal) * 100:.1f}% ({ramt}/{eval_antal})")
-            st.dataframe(opdateret, use_container_width=True)
+                st.metric("Samlet træfsikkerhed (KØB/SÆLG)", f"{(ramt / eval_antal) * 100:.1f}% ({ramt}/{eval_antal})")
+            
+            if opdateret:
+                # Vis nyeste øverst
+                st.dataframe(pd.DataFrame(opdateret).iloc[::-1], use_container_width=True)
+            else:
+                st.warning("Ingen gyldige rækker at vise med det valgte filter.")
         else:
-            st.dataframe(df_hist, use_container_width=True)
+            st.dataframe(df_hist.iloc[::-1], use_container_width=True)
+
 
 
 
