@@ -188,7 +188,8 @@ def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundel
         datetime.now().strftime("%Y-%m-%d %H:%M"), ticker, firmanavn,
         float(pris) if pris != "N/A" else 0.0, valuta,
         anbefaling.upper(), int(score), begrundelse
-    ])
+    ], value_input_option="USER_ENTERED")
+
 
 with st.sidebar:
     st.header("📋 Overvågningsliste")
