@@ -250,14 +250,18 @@ with tab3:
         st.info("Google Sheet er tomt endnu.")
     else:
         df_hist = pd.DataFrame(records)
-        
         kun_koeb_saelg = st.checkbox("Vis kun KØB og SÆLG signaler", value=False)
         
         if st.button("🔄 Opdater med dagens aktuelle aktiekurser", type="primary"):
             opdateret = list()
             ramt, eval_antal = 0, 0
             
-            # 1. Hent kun live-kurs ÉN gang per unik ticker (gør appen meget hurtigere)
+            # Rens historiske kurser og ret gamle 10x/100x talfejl
+            df_hist["Kurs_num"] = pd.to_numeric(df_hist["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce")
+            df_hist["Median_kurs"] = df_hist.groupby("Ticker")["Kurs_num"].transform("median")
+            df_hist.loc[df_hist["Kurs_num"] > df_hist["Median_kurs"] * 5, "Kurs_num"] = df_hist["Kurs_num"] / 100
+            
+            # Hent live-kurs ÉN gang per unik ticker
             unikke_tickere = df_hist["Ticker"].dropna().unique()
             live_kurser = {}
             with st.spinner("Henter live-kurser..."):
@@ -268,7 +272,6 @@ with tab3:
                     except Exception:
                         live_kurser[str(t)] = None
 
-            # 2. Sammenlign med historikken
             for _, row in df_hist.iterrows():
                 t = str(row["Ticker"])
                 anb = str(row["Anbefaling"]).upper()
@@ -276,9 +279,7 @@ with tab3:
                 if kun_koeb_saelg and "HOLD" in anb:
                     continue
                 
-                # Ret dansk komma til punktum før konvertering til tal
-                ra_kurs = str(row["Kurs_ved_analyse"]).replace(",", ".")
-                gl_kurs = pd.to_numeric(ra_kurs, errors='coerce')
+                gl_kurs = row["Kurs_num"]
                 ny_kurs = live_kurser.get(t)
                 
                 if ny_kurs and pd.notna(gl_kurs) and gl_kurs > 0:
@@ -306,12 +307,12 @@ with tab3:
                 st.metric("Samlet træfsikkerhed (KØB/SÆLG)", f"{(ramt / eval_antal) * 100:.1f}% ({ramt}/{eval_antal})")
             
             if opdateret:
-                # Vis nyeste øverst
-                st.dataframe(pd.DataFrame(opdateret).iloc[::-1], use_container_width=True)
+                st.dataframe(pd.DataFrame(opdateret).iloc[::-1], use_container_width=True, hide_index=True)
             else:
                 st.warning("Ingen gyldige rækker at vise med det valgte filter.")
         else:
-            st.dataframe(df_hist.iloc[::-1], use_container_width=True)
+            st.dataframe(df_hist.iloc[::-1], use_container_width=True, hide_index=True)
+
 with tab4:
     st.subheader("📅 Dagens udvikling: Morgen vs. Eftermiddag")
     sheet = hent_google_sheet()
@@ -323,6 +324,10 @@ with tab4:
         df = pd.DataFrame(records)
         df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce")
         df = df[df["Kurs_num"] > 0].copy()
+        
+        # Ret gamle 10x/100x talfejl i historikken (f.eks. Ørsted/Tryg)
+        df["Median_kurs"] = df.groupby("Ticker")["Kurs_num"].transform("median")
+        df.loc[df["Kurs_num"] > df["Median_kurs"] * 5, "Kurs_num"] = df["Kurs_num"] / 100
         
         df["Tidspunkt"] = pd.to_datetime(df["Dato"], errors="coerce")
         df = df.dropna(subset=["Tidspunkt"]).sort_values("Tidspunkt")
@@ -392,3 +397,5 @@ with tab4:
                 use_container_width=True,
                 hide_index=True
             )
+
+
