@@ -323,7 +323,8 @@ with tab4:
         st.info("Ingen data i Google Sheet endnu.")
     else:
         df = pd.DataFrame(records)
-        df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce")
+       df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
+
         df = df[df["Kurs_num"] > 0].copy()
         
         # Ret gamle 10x/100x talfejl i historikken (f.eks. Ørsted/Tryg)
