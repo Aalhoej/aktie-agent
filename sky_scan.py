@@ -59,7 +59,9 @@ def hent_tidligere_erfaring(records, ticker: str, aktuel_pris) -> str:
             return "Ingen tidligere analyser af denne aktie i databasen."
         erfaringer = list()
         for r in tidligere[-5:]:
-            gl_kurs = float(r.get("Kurs_ved_analyse", 0))
+           ra_val = str(r.get("Kurs_ved_analyse", 0)).replace(",", ".")
+           gl_kurs = float(ra_val) if ra_val else 0.0
+
             if gl_kurs > 0:
                 udvikling = ((float(aktuel_pris) - gl_kurs) / gl_kurs) * 100
                 anb = str(r.get("Anbefaling", "")).upper()
