@@ -330,7 +330,7 @@ with tab4:
         df = df[df["Kurs_num"] > 0].copy()
         
         # Ret gamle 10x/100x talfejl i historikken (f.eks. Ørsted/Tryg)
-               for _ in range(2):
+         for _ in range(2):
             min_kurs = df.groupby("Ticker")["Kurs_num"].transform("min")
             df.loc[df["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df["Kurs_num"] / 10
 
