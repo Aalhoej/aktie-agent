@@ -197,7 +197,7 @@ with st.sidebar:
     koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
     koer_hele_c25 = st.button("🇩🇰 Scan hele C25", use_container_width=True)
 
-tab1, tab2, tab3 = st.tabs(["🔎 Analyse", "📊 Watchlist", "🎯 Træfsikkerhed"])
+tab1, tab2, tab3, tab4 = st.tabs(["🔎 Analyse", "📊 Watchlist", "🎯 Træfsikkerhed", "📅 Morgen vs. Eftermiddag"])
 
 with tab1:
     valgt_navn = st.selectbox("Vælg C25-aktie:", options=sorted(C25_AKTIER.keys()))
