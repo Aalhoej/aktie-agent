@@ -385,8 +385,11 @@ with tab3:
                 st.dataframe(pd.DataFrame(opdateret).iloc[::-1], use_container_width=True, hide_index=True)
             else:
                 st.warning("Ingen gyldige rækker at vise med det valgte filter.")
-        else:
-            st.dataframe(df_hist.iloc[::-1], use_container_width=True, hide_index=True)
+            else:
+                df_vis = df_hist.copy()
+                df_vis["Kurs_ved_analyse"] = df_vis["Kurs_num"].round(2)
+                st.dataframe(df_vis.drop(columns=["Kurs_num"]).iloc[::-1], use_container_width=True, hide_index=True)
+
 
 with tab4:
     st.subheader("📅 Dagens udvikling: Morgen vs. Eftermiddag")
