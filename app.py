@@ -468,7 +468,7 @@ with tab4:
             try:
                 l_sheet = hent_google_sheet().spreadsheet.worksheet("Læringslog")
                 l_records = l_sheet.get_all_records()
-            if l_records:
+                if l_records:
 
                     df_l = pd.DataFrame(l_records).iloc[::-1]
                     st.dataframe(df_l, use_container_width=True, hide_index=True)
