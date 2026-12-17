@@ -234,14 +234,42 @@ if nu.hour >= 13:  # UTC tid >= 13 svarer til kl. 14:00+ dansk tid
                         config={"temperature": 0.2}
                     )
                     note = res.text.strip().replace("\n", " ")
+
+                    # Automatisk Second Opinion via gratis Mistral AI API
+                    second_opinion = "Ikke tilgængelig"
+                    mistral_key = os.environ.get("MISTRAL_API_KEY")
+                    if mistral_key:
+                        try:
+                            dommer_prompt = (
+                                f"En aktie-AI anbefalede {anb} på {ticker} ved kurs {m_kurs}. "
+                                f"Kursen endte på {e_kurs} ({pct:+.2f}%), så kaldet ramte {resultat_tekst}. "
+                                f"AI'ens egen forklaring er: '{note}'. "
+                                f"Er du ENIG eller UENIG i denne forklaring? Svar på dansk i maks 2 korte sætninger startende med 'ENIG:' eller 'UENIG:'."
+                            )
+                            m_res = requests.post(
+                                "https://mistral.ai",
+                                headers={"Authorization": f"Bearer {mistral_key}", "Content-Type": "application/json"},
+                                json={
+                                    "model": "mistral-small-latest",
+                                    "messages": [{"role": "user", "content": dommer_prompt}],
+                                    "temperature": 0.2
+                                },
+                                timeout=15
+                            )
+                            if m_res.status_code == 200:
+                                second_opinion = m_res.json()["choices"][0]["message"]["content"].strip().replace("\n", " ")
+                        except Exception:
+                            second_opinion = "Mistral timeout"
+
                     laerings_sheet.append_row(
-                        [i_dag_str, ticker, anb, round(pct, 2), resultat_tekst, note],
+                        [i_dag_str, ticker, anb, round(pct, 2), resultat_tekst, note, second_opinion],
                         value_input_option="USER_ENTERED"
                     )
                     ikon = "✅" if ramte_rigtigt else "❌"
-                    dagens_opsummering_besked.append(f"{ikon} {ticker} ({anb} -> {pct:+.2f}%): {note}")
+                    dagens_opsummering_besked.append(f"{ikon} {ticker} ({anb} -> {pct:+.2f}%):\nGemini: {note}\nMistral: {second_opinion}")
                 except Exception as e:
                     print(f"Kunne ikke generere læringsnote for {ticker}: {e}", flush=True)
+
 
     if dagens_opsummering_besked:
         send_notifikation(
