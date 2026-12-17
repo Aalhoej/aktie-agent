@@ -197,6 +197,28 @@ with st.sidebar:
     ekstra_tickere = st.text_input("Udenlandske tickere:", value="")
     koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
     koer_hele_c25 = st.button("🇩🇰 Scan hele C25", use_container_width=True)
+@st.cache_data(ttl=3600)
+def hent_reference_kurser(tickere):
+    ref = {}
+    for t in tickere:
+        try:
+            hist = yf.Ticker(str(t)).history(period="5d")
+            if not hist.empty:
+                ref[str(t)] = float(hist["Close"].iloc[-1])
+        except Exception:
+            pass
+    return ref
+
+def rens_og_ret_kurser(df):
+    df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
+    ref_kurser = hent_reference_kurser(tuple(df["Ticker"].dropna().unique()))
+    for t, rigtig_kurs in ref_kurser.items():
+        if rigtig_kurs > 0:
+            mask_10 = (df["Ticker"] == t) & (df["Kurs_num"] > rigtig_kurs * 5) & (df["Kurs_num"] <= rigtig_kurs * 50)
+            df.loc[mask_10, "Kurs_num"] = df.loc[mask_10, "Kurs_num"] / 10
+            mask_100 = (df["Ticker"] == t) & (df["Kurs_num"] > rigtig_kurs * 50)
+            df.loc[mask_100, "Kurs_num"] = df.loc[mask_100, "Kurs_num"] / 100
+    return df
 
 tab1, tab2, tab3, tab4 = st.tabs(["🔎 Analyse", "📊 Watchlist", "🎯 Træfsikkerhed", "📅 Morgen vs. Eftermiddag"])
 
@@ -256,13 +278,7 @@ with tab3:
             opdateret = list()
             ramt, eval_antal = 0, 0
             
-            # Rens historiske kurser og ret gamle 10x/100x talfejl
-            df_hist["Kurs_num"] = pd.to_numeric(df_hist["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
-
-            for _ in range(2):
-                min_kurs = df_hist.groupby("Ticker")["Kurs_num"].transform("min")
-                df_hist.loc[df_hist["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df_hist["Kurs_num"] / 10
-
+            df_hist = rens_og_ret_kurser(df_hist)
             
             # Hent live-kurs ÉN gang per unik ticker
             unikke_tickere = df_hist["Ticker"].dropna().unique()
@@ -325,15 +341,8 @@ with tab4:
         st.info("Ingen data i Google Sheet endnu.")
     else:
         df = pd.DataFrame(records)
-        df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
-
+        df = rens_og_ret_kurser(df)
         df = df[df["Kurs_num"] > 0].copy()
-        
-        # Ret gamle 10x/100x talfejl i historikken (f.eks. Ørsted/Tryg)
-        for _ in range(2):
-            min_kurs = df.groupby("Ticker")["Kurs_num"].transform("min")
-            df.loc[df["Kurs_num"] > min_kurs * 3, "Kurs_num"] = df["Kurs_num"] / 10
-
         
         df["Tidspunkt"] = pd.to_datetime(df["Dato"], errors="coerce")
         df = df.dropna(subset=["Tidspunkt"]).sort_values("Tidspunkt")
