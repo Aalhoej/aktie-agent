@@ -236,7 +236,7 @@ try:
                 })
                 cirkel = (
                     alt.Chart(pie_df)
-                    .mark_arc(innerRadius=45, outerRadius=80)
+                    .mark_arc(innerRadius=38, outerRadius=65)
                     .encode(
                         theta=alt.Theta(field="Antal", type="quantitative"),
                         color=alt.Color(
@@ -246,12 +246,18 @@ try:
                                 domain=["✅ Ramt rigtigt", "❌ Ramt forkert"],
                                 range=["#2ecc71", "#e74c3c"]
                             ),
-                            legend=alt.Legend(title=None, orient="bottom")
+                            legend=alt.Legend(
+                                title=None,
+                                orient="bottom",
+                                direction="vertical",
+                                padding=12
+                            )
                         ),
                         tooltip=["Resultat", "Antal"]
                     )
-                    .properties(height=210, title="🎯 AI Træfsikkerhed (KØB/SÆLG)")
+                    .properties(height=245, title="🎯 AI Træfsikkerhed (KØB/SÆLG)")
                 )
+
                 st.altair_chart(cirkel, use_container_width=True)
 
             with col_stats:
