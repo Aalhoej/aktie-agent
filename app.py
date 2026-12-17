@@ -197,28 +197,26 @@ with st.sidebar:
     ekstra_tickere = st.text_input("Udenlandske tickere:", value="")
     koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
     koer_hele_c25 = st.button("🇩🇰 Scan hele C25", use_container_width=True)
-@st.cache_data(ttl=3600)
-def hent_reference_kurser(tickere):
-    ref = {}
-    for t in tickere:
-        try:
-            hist = yf.Ticker(str(t)).history(period="5d")
-            if not hist.empty:
-                ref[str(t)] = float(hist["Close"].iloc[-1])
-        except Exception:
-            pass
-    return ref
+C25_NORMAL_PRIS = {
+    "NOVO-B.CO": 300, "DSV.CO": 1400, "VWS.CO": 160, "ORSTED.CO": 150,
+    "DANSKE.CO": 350, "CARL-B.CO": 1000, "MAERSK-B.CO": 12000, "MAERSK-A.CO": 12000,
+    "NSIS-B.CO": 450, "GMAB.CO": 370, "PNDORA.CO": 900, "COLO-B.CO": 470,
+    "TRYG.CO": 170, "DEMANT.CO": 380, "GN.CO": 135, "AMBU-B.CO": 90,
+    "BAVA.CO": 260, "ISS.CO": 310, "JYSK.CO": 550, "NKT.CO": 760,
+    "NDA-DK.CO": 115, "ROCK-B.CO": 175, "RBREW.CO": 500, "SYDB.CO": 400, "ZEAL.CO": 230
+}
 
 def rens_og_ret_kurser(df):
     df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
-    ref_kurser = hent_reference_kurser(tuple(df["Ticker"].dropna().unique()))
-    for t, rigtig_kurs in ref_kurser.items():
-        if rigtig_kurs > 0:
-            mask_10 = (df["Ticker"] == t) & (df["Kurs_num"] > rigtig_kurs * 5) & (df["Kurs_num"] <= rigtig_kurs * 50)
-            df.loc[mask_10, "Kurs_num"] = df.loc[mask_10, "Kurs_num"] / 10
-            mask_100 = (df["Ticker"] == t) & (df["Kurs_num"] > rigtig_kurs * 50)
-            df.loc[mask_100, "Kurs_num"] = df.loc[mask_100, "Kurs_num"] / 100
+    for t, normal in C25_NORMAL_PRIS.items():
+        # Hvis tallet i arket er mellem 4x og 40x højere end normalt -> divider med 10 (f.eks. 4721 -> 472.1)
+        mask_10 = (df["Ticker"] == t) & (df["Kurs_num"] > normal * 4) & (df["Kurs_num"] <= normal * 40)
+        df.loc[mask_10, "Kurs_num"] = df.loc[mask_10, "Kurs_num"] / 10
+        # Hvis tallet i arket er over 40x højere end normalt -> divider med 100 (f.eks. 15515 -> 155.15)
+        mask_100 = (df["Ticker"] == t) & (df["Kurs_num"] > normal * 40)
+        df.loc[mask_100, "Kurs_num"] = df.loc[mask_100, "Kurs_num"] / 100
     return df
+
 
 tab1, tab2, tab3, tab4 = st.tabs(["🔎 Analyse", "📊 Watchlist", "🎯 Træfsikkerhed", "📅 Morgen vs. Eftermiddag"])
 
