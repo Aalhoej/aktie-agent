@@ -230,6 +230,7 @@ try:
         if total > 0:
             col_chart, col_stats = st.columns([1.2, 1])
             with col_chart:
+                st.markdown("#### 🎯 AI Træfsikkerhed (KØB/SÆLG)")
                 pie_df = pd.DataFrame({
                     "Resultat": ["✅ Ramt rigtigt", "❌ Ramt forkert"],
                     "Antal": [rigtige, forkerte]
@@ -255,10 +256,10 @@ try:
                         ),
                         tooltip=["Resultat", "Antal"]
                     )
-                    .properties(height=245, title="🎯 AI Træfsikkerhed (KØB/SÆLG)")
+                    .properties(height=220)
                 )
-
                 st.altair_chart(cirkel, use_container_width=True)
+
 
             with col_stats:
                 st.markdown("### 📊 Samlet Score")
