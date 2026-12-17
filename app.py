@@ -493,6 +493,6 @@ with tab4:
                         st.code(prompt_til_kopi, language="markdown")
                 else:
                     st.info("Ingen læringsnoter oprettet endnu (oprettes automatisk efter kl. 16:30 på dage med KØB/SÆLG-kald).")
-        except Exception:
-            st.info("Fanen 'Læringslog' er ikke oprettet i Google Sheet endnu.")
+            except Exception:
+                st.info("Fanen 'Læringslog' er ikke oprettet i Google Sheet endnu.")
 
