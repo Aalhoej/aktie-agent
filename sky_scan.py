@@ -178,7 +178,7 @@ for i, ticker in enumerate(C25_AKTIER):
                 datetime.now().strftime("%Y-%m-%d %H:%M"),
                 ticker,
                 firmanavn,
-                pris,
+                str(pris).replace(".", ","),
                 valuta,
                 anb,
                 int(vurdering["sentiment_score"]),
