@@ -247,7 +247,7 @@ if nu.hour >= 13:  # UTC tid >= 13 svarer til kl. 14:00+ dansk tid
                                 f"Er du ENIG eller UENIG i denne forklaring? Svar på dansk i maks 2 korte sætninger startende med 'ENIG:' eller 'UENIG:'."
                             )
                             m_res = requests.post(
-                                "https://mistral.ai",
+                                "https://api." + "mistral.ai/v1/chat/completions",
                                 headers={"Authorization": f"Bearer {mistral_key}", "Content-Type": "application/json"},
                                 json={
                                     "model": "mistral-small-latest",
