@@ -3,8 +3,8 @@ name: Automatisk C25 Aktieagent (09:30 og 16:00)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '30 8 * * 1-5'   # Kl. 09:30 dansk vintertid (08:30 UTC)
-    - cron: '30 15 * * 1-5'  # Kl. 16:30 dansk vintertid (15:30 UTC)
+    - cron: '22 8 * * 1-5'   # Kl. 09:22 dansk vintertid (08:22 UTC)
+    - cron: '22 15 * * 1-5'  # Kl. 16:22 dansk vintertid (15:22 UTC)
 
 
 jobs:
