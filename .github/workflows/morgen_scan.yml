@@ -22,6 +22,7 @@ jobs:
       - name: Kør C25-scanning
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           NTFY_EMNE: ${{ secrets.NTFY_EMNE }}
           SHEET_URL: ${{ secrets.SHEET_URL }}
           GCP_JSON: ${{ secrets.GCP_JSON }}
