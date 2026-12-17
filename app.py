@@ -463,4 +463,26 @@ with tab4:
                 hide_index=True
             )
 
+            if l_records:
+                df_l = pd.DataFrame(l_records).iloc[::-1]
+                st.dataframe(df_l, use_container_width=True, hide_index=True)
+
+                with st.expander("📋 Spørg ChatGPT eller Claude (1-kliks kopiering)"):
+                    valg_liste = [f"{r['Dato']} | {r['Ticker']} ({r['Anbefaling']} -> {r['Resultat']})" for _, r in df_l.iterrows()]
+                    valgt_eval = st.selectbox("Vælg en evaluering at tjekke:", options=valg_liste)
+                    valgt_idx = valg_liste.index(valgt_eval)
+                    r = df_l.iloc[valgt_idx]
+
+                    prompt_til_kopi = (
+                        f"Jeg tester en AI-aktieagent på det danske C25-indeks. Vil du give en uvildig 'second opinion' på denne evaluering?\n\n"
+                        f"- Dato: {r.get('Dato')}\n"
+                        f"- Aktie: {r.get('Ticker')}\n"
+                        f"- Morgenens anbefaling: {r.get('Anbefaling')}\n"
+                        f"- Kursudvikling frem til eftermiddag: {r.get('Udvikling_pct')}%\n"
+                        f"- Resultat: {r.get('Resultat')}\n"
+                        f"- Geminis egen årsagsforklaring: \"{r.get('Laeringsnote')}\"\n\n"
+                        f"Er du enig i Geminis forklaring på, hvorfor kaldet ramte {r.get('Resultat')}, eller overser den vigtige faktorer?"
+                    )
+                    st.caption("Tryk på kopier-ikonet øverst til højre i boksen og sæt teksten ind i ChatGPT eller Claude:")
+                    st.code(prompt_til_kopi, language="markdown")
 
