@@ -223,10 +223,11 @@ if nu.hour >= 13:  # UTC tid >= 13 svarer til kl. 14:00+ dansk tid
                     f"Du anbefalede {anb} på {ticker} i morges ved kurs {m_kurs}. "
                     f"Her til eftermiddag er kursen {e_kurs} (en ændring på {pct:+.2f}%), så dit kald ramte {resultat_tekst}. "
                     f"Din oprindelige begrundelse i morges var: '{m_row.get('Begrundelse')}'. "
-                    f"Skriv en ultrakort, konkret læringsnote på maks 2 sætninger på dansk om, hvad der potentielt var årsagen til, "
-                    f"at kaldet ramte {resultat_tekst} (f.eks. RSI-niveau, manglende momentum, for tidligt køb i faldende trend eller stærk trend), "
-                    f"og hvad du skal huske til fremtidige beslutninger."
+                    f"Skriv en konkret læringsnote på maks 2 sætninger på dansk: "
+                    f"1) Vurder om udfaldet skyldtes nyheder/markedsmomentum eller teknisk RSI/trend, og "
+                    f"2) Angiv én konkret regel til fremtidige kald uden at gøre strategien så passiv, at gode muligheder misses."
                 )
+
                 try:
                     res = ai_client.models.generate_content(
                         model="gemini-3.5-flash",
