@@ -324,11 +324,15 @@ with tab3:
         st.info("Google Sheet er tomt endnu.")
     else:
         df_hist = pd.DataFrame(records)
+        df_hist = rens_og_ret_kurser(df_hist)
         kun_koeb_saelg = st.checkbox("Vis kun KØB og SÆLG signaler", value=False)
         
         if st.button("🔄 Opdater med dagens aktuelle aktiekurser", type="primary"):
             opdateret = list()
             ramt, eval_antal = 0, 0
+            
+            # (Beholder resten af knap-koden uændret, men fjern den gamle df_hist = rens_og_ret_kurser(df_hist) herinde)
+
             
             df_hist = rens_og_ret_kurser(df_hist)
             
