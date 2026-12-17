@@ -463,7 +463,7 @@ with tab4:
                 hide_index=True
             )
 
-            if l_records:
+            
             st.markdown("#### 🧠 AI'ens Dagens Læringslog & Second Opinion")
             try:
                 l_sheet = hent_google_sheet().spreadsheet.worksheet("Læringslog")
