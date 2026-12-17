@@ -331,12 +331,6 @@ with tab3:
             opdateret = list()
             ramt, eval_antal = 0, 0
             
-            # (Beholder resten af knap-koden uændret, men fjern den gamle df_hist = rens_og_ret_kurser(df_hist) herinde)
-
-            
-            df_hist = rens_og_ret_kurser(df_hist)
-            
-            # Hent live-kurs ÉN gang per unik ticker
             unikke_tickere = df_hist["Ticker"].dropna().unique()
             live_kurser = {}
             with st.spinner("Henter live-kurser..."):
@@ -385,10 +379,10 @@ with tab3:
                 st.dataframe(pd.DataFrame(opdateret).iloc[::-1], use_container_width=True, hide_index=True)
             else:
                 st.warning("Ingen gyldige rækker at vise med det valgte filter.")
-            else:
-                df_vis = df_hist.copy()
-                df_vis["Kurs_ved_analyse"] = df_vis["Kurs_num"].round(2)
-                st.dataframe(df_vis.drop(columns=["Kurs_num"]).iloc[::-1], use_container_width=True, hide_index=True)
+        else:
+            df_vis = df_hist.copy()
+            df_vis["Kurs_ved_analyse"] = df_vis["Kurs_num"].round(2)
+            st.dataframe(df_vis.drop(columns=["Kurs_num"]).iloc[::-1], use_container_width=True, hide_index=True)
 
 
 with tab4:
