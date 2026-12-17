@@ -24,7 +24,7 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY)
 finnhub_client = finnhub.Client(api_key=FINNHUB_API_KEY)
 
 st.set_page_config(page_title="AI Aktieagent", page_icon="📈", layout="wide")
-
+@st.cache_resource(ttl=600)
 def hent_google_sheet():
     s = chr(47)
     g_api = "www." + "googleapis." + "com"
