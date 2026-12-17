@@ -185,11 +185,13 @@ C25_AKTIER = {
 
 def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundelse):
     sheet = hent_google_sheet()
+    pris_str = str(round(float(pris), 2)).replace(".", ",") if pris != "N/A" else "0"
     sheet.append_row([
         datetime.now().strftime("%Y-%m-%d %H:%M"), ticker, firmanavn,
-        float(pris) if pris != "N/A" else 0.0, valuta,
+        pris_str, valuta,
         anbefaling.upper(), int(score), begrundelse
     ], value_input_option="USER_ENTERED")
+
 
 
 with st.sidebar:
