@@ -492,7 +492,7 @@ with tab4:
                         st.caption("Tryk på kopier-ikonet øverst til højre i boksen og sæt teksten ind i ChatGPT eller Claude:")
                         st.code(prompt_til_kopi, language="markdown")
                 else:
-                st.info("Ingen læringsnoter oprettet endnu (oprettes automatisk efter kl. 16:30 på dage med KØB/SÆLG-kald).")
+                    st.info("Ingen læringsnoter oprettet endnu (oprettes automatisk efter kl. 16:30 på dage med KØB/SÆLG-kald).")
         except Exception:
             st.info("Fanen 'Læringslog' er ikke oprettet i Google Sheet endnu.")
 
