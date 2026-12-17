@@ -1,3 +1,4 @@
+import altair as alt
 import time
 import os
 import json
@@ -216,6 +217,50 @@ def rens_og_ret_kurser(df):
         mask_100 = (df["Ticker"] == t) & (df["Kurs_num"] > normal * 40)
         df.loc[mask_100, "Kurs_num"] = df.loc[mask_100, "Kurs_num"] / 100
     return df
+# --- FORSIDE: LIVE CIRKELDIAGRAM OVER TRÆFSIKKERHED ---
+try:
+    _sheet = hent_google_sheet()
+    _l_records = _sheet.spreadsheet.worksheet("Læringslog").get_all_records()
+    if _l_records:
+        _df_l = pd.DataFrame(_l_records)
+        rigtige = int((_df_l["Resultat"].astype(str).str.upper() == "RIGTIGT").sum())
+        forkerte = int((_df_l["Resultat"].astype(str).str.upper() == "FORKERT").sum())
+        total = rigtige + forkerte
+
+        if total > 0:
+            col_chart, col_stats = st.columns([1.2, 1])
+            with col_chart:
+                pie_df = pd.DataFrame({
+                    "Resultat": ["✅ Ramt rigtigt", "❌ Ramt forkert"],
+                    "Antal": [rigtige, forkerte]
+                })
+                cirkel = (
+                    alt.Chart(pie_df)
+                    .mark_arc(innerRadius=45, outerRadius=80)
+                    .encode(
+                        theta=alt.Theta(field="Antal", type="quantitative"),
+                        color=alt.Color(
+                            field="Resultat",
+                            type="nominal",
+                            scale=alt.Scale(
+                                domain=["✅ Ramt rigtigt", "❌ Ramt forkert"],
+                                range=["#2ecc71", "#e74c3c"]
+                            ),
+                            legend=alt.Legend(title=None, orient="bottom")
+                        ),
+                        tooltip=["Resultat", "Antal"]
+                    )
+                    .properties(height=210, title="🎯 AI Træfsikkerhed (KØB/SÆLG)")
+                )
+                st.altair_chart(cirkel, use_container_width=True)
+
+            with col_stats:
+                st.markdown("### 📊 Samlet Score")
+                hitrate = (rigtige / total) * 100
+                st.metric("Træfsikkerhed", f"{hitrate:.1f}%", f"{rigtige} af {total} kald ramt")
+                st.caption("Opdateres automatisk hver dag efter kl. 16:30 ud fra dagens evaluerede KØB- og SÆLG-signaler.")
+except Exception:
+    pass
 
 
 tab1, tab2, tab3, tab4 = st.tabs(["🔎 Analyse", "📊 Watchlist", "🎯 Træfsikkerhed", "📅 Morgen vs. Eftermiddag"])
