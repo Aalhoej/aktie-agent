@@ -256,7 +256,7 @@ try:
                         ),
                         tooltip=["Resultat", "Antal"]
                     )
-                    .properties(height=220)
+                    .properties(height=180)
                 )
                 st.altair_chart(cirkel, use_container_width=True)
 
