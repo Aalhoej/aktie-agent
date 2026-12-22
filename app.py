@@ -629,7 +629,7 @@ with tab4:
             "Morgenkurs": round(m_kurs, 2),
             "Eftermiddagskurs": round(e_kurs, 2) if m_tid != e_tid else None,
             "Valuta": morgen.get("Valuta", "DKK"),
-            "Ændring (kr.)": round(diff_kr, 2) if m_tid != e_tid else 0.0,
+            "Ændring": round(diff_kr, 2) if m_tid != e_tid else 0.0,
             "Ændring (%)": round(diff_pct, 2),
             "Udvikling": retning,
             "Dom": dom
