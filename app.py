@@ -393,6 +393,7 @@ def rens_og_ret_kurser(df):
 
 
 
+
 # --- FORSIDE: LIVE CIRKELDIAGRAM OVER TRÆFSIKKERHED ---
 try:
     _sheet = hent_google_sheet()
@@ -620,18 +621,20 @@ with tab4:
                 else:
                     dom = "➖ HOLD"
                 
-            sammenligning.append({
-                "Aktie": f"{morgen['Virksomhed']} ({ticker})",
-                "Ticker": ticker,
-                "Tidspunkter": f"{m_tid} → {e_tid}" if m_tid != e_tid else m_tid,
-                "Anbefaling (Morgen)": anb_morgen,
-                "Morgenkurs": round(m_kurs, 2),
-                "Eftermiddagskurs": round(e_kurs, 2) if m_tid != e_tid else None,
-                "Ændring (kr.)": round(diff_kr, 2) if m_tid != e_tid else 0.0,
-                "Ændring (%)": round(diff_pct, 2),
-                "Udvikling": retning,
-                "Dom": dom
-            })
+        sammenligning.append({
+            "Aktie": f"{morgen['Virksomhed']} ({ticker})",
+            "Ticker": ticker,
+            "Tidspunkter": f"{m_tid} -> {e_tid}" if m_tid != e_tid else m_tid,
+            "Anbefaling (Morgen)": anb_morgen,
+            "Morgenkurs": round(m_kurs, 2),
+            "Eftermiddagskurs": round(e_kurs, 2) if m_tid != e_tid else None,
+            "Valuta": morgen.get("Valuta", "DKK"),
+            "Ændring (kr.)": round(diff_kr, 2) if m_tid != e_tid else 0.0,
+            "Ændring (%)": round(diff_pct, 2),
+            "Udvikling": retning,
+            "Dom": dom
+        })
+
             
         if sammenligning:
             df_res = pd.DataFrame(sammenligning)
