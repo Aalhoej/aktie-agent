@@ -348,8 +348,6 @@ with tab2:
                 resultater.append({"Ticker": kode, "Anbefaling": "FEJL (Prøv igen)", "Score": 0, "Begrundelse": "AI-serveren svarede ikke i tide."})
             if i < len(aktier) - 1:
                 time.sleep(4.5)
-
-
         st.dataframe(resultater, use_container_width=True)
 
 with tab3:
