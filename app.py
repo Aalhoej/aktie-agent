@@ -373,33 +373,28 @@ def rens_og_ret_kurser(df):
     if df.empty or "Kurs_ved_analyse" not in df.columns:
         return df
 
-    def ret_tal(row):
-        val = str(row["Kurs_ved_analyse"]).strip()
-        # Hvis værdien kommer fra Google Sheets med dansk komma (f.eks. "141,44")
-        if "," in val and "." not in val:
-            val = val.replace(",", ".")
+def rens_og_ret_kurser(df):
+    if df.empty or "Kurs_ved_analyse" not in df.columns:
+        return df
+
+    def ret_tal(val):
+        s = str(val).strip()
+        if not s or s.lower() == "nan":
+            return 0.0
+        # Dansk Google Sheet bruger komma som decimaltegn (f.eks. "141,44")
+        if "," in s and "." not in s:
+            s = s.replace(",", ".")
+        # Hvis der både er punktum og komma (f.eks. "1.406,50")
+        elif "." in s and "," in s:
+            s = s.replace(".", "").replace(",", ".")
         try:
-            kurs = float(val)
+            return round(float(s), 2)
         except Exception:
-            return row["Kurs_ved_analyse"]
+            return 0.0
 
-        ticker = str(row.get("Ticker", ""))
-        valuta = str(row.get("Valuta", ""))
-
-        # Ret kendte C25-aktier mod normalpris
-        if ticker in C25_NORMAL_PRIS:
-            normal = C25_NORMAL_PRIS[ticker]
-            while kurs > normal * 5:
-                kurs /= 10.0
-
-        # Ret udenlandske USD-aktier (f.eks. NVDA = 14144 -> 141.44), hvis komma er røget
-        elif valuta == "USD" and kurs > 3000:
-            kurs /= 100.0
-
-        return round(kurs, 2)
-
-    df["Kurs_ved_analyse"] = df.apply(ret_tal, axis=1)
+    df["Kurs_ved_analyse"] = df["Kurs_ved_analyse"].apply(ret_tal)
     return df
+
 
 # --- FORSIDE: LIVE CIRKELDIAGRAM OVER TRÆFSIKKERHED ---
 try:
