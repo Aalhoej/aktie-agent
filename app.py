@@ -56,20 +56,31 @@ def vis_overvaagningsliste(sheet):
     df_aktier, ws_aktier = hent_aktieliste(sheet)
 
     # 1. Formular til at tilføje ny aktie
-    with st.expander("➕ Tilføj ny aktie til listen"):
-        with st.form("ny_aktie_form", clear_on_submit=True):
-            col1, col2 = st.columns(2)
-            ny_navn = col1.text_input("Aktienavn (f.eks. Apple)")
-            ny_ticker = col2.text_input("Yahoo Ticker (f.eks. AAPL eller DSV.CO)").upper().strip()
-            tilfoej = st.form_submit_button("Tilføj aktie")
+    with st.expander("➕ Søg og tilføj ny aktie"):
+        soegeord = st.text_input("Søg efter firmanavn eller ticker (f.eks. Apple, Vestas, Microsoft):", key="aktie_soeg")
+        
+        if soegeord:
+            forslag = soeg_aktier_yahoo(soegeord)
+            if forslag:
+                valgt_label = st.selectbox(
+                    "Vælg den rigtige aktie fra listen:",
+                    options=[f[0] for f in forslag],
+                    key="aktie_forslag_valg"
+                )
+                # Find navn og ticker for det valgte forslag
+                valgt_obj = next(f for f in forslag if f[0] == valgt_label)
+                ny_navn, ny_ticker = valgt_obj[1], valgt_obj[2]
 
-            if tilfoej and ny_navn and ny_ticker:
-                if not df_aktier.empty and ny_ticker in df_aktier["Ticker"].values:
-                    st.warning("Aktien findes allerede på listen.")
-                else:
-                    ws_aktier.append_row([ny_navn, ny_ticker, True], value_input_option="USER_ENTERED")
-                    st.success(f"{ny_navn} ({ny_ticker}) er tilføjet!")
-                    st.rerun()
+                if st.button("Tilføj valgte aktie", type="primary"):
+                    if not df_aktier.empty and ny_ticker in df_aktier["Ticker"].values:
+                        st.warning(f"{ny_navn} ({ny_ticker}) findes allerede på listen.")
+                    else:
+                        ws_aktier.append_row([ny_navn, ny_ticker, True], value_input_option="USER_ENTERED")
+                        st.success(f"{ny_navn} ({ny_ticker}) er tilføjet!")
+                        st.rerun()
+            else:
+                st.info("Ingen aktier fundet – prøv et andet søgeord.")
+
 
     # 2. Interaktiv tabel med flueben
     if not df_aktier.empty:
