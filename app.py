@@ -19,6 +19,7 @@ GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 FINNHUB_API_KEY = st.secrets["FINNHUB_API_KEY"]
 NTFY_EMNE = st.secrets["NTFY_EMNE"]
 SHEET_URL = st.secrets["SHEET_URL"]
+
 def hent_aktieliste(sheet):
     try:
         ws = sheet.worksheet("Aktieliste")
