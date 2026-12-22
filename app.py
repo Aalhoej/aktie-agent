@@ -373,18 +373,12 @@ def rens_og_ret_kurser(df):
     if df.empty or "Kurs_ved_analyse" not in df.columns:
         return df
 
-def rens_og_ret_kurser(df):
-    if df.empty or "Kurs_ved_analyse" not in df.columns:
-        return df
-
     def ret_tal(val):
         s = str(val).strip()
         if not s or s.lower() == "nan":
             return 0.0
-        # Dansk Google Sheet bruger komma som decimaltegn (f.eks. "141,44")
         if "," in s and "." not in s:
             s = s.replace(",", ".")
-        # Hvis der både er punktum og komma (f.eks. "1.406,50")
         elif "." in s and "," in s:
             s = s.replace(".", "").replace(",", ".")
         try:
@@ -393,7 +387,9 @@ def rens_og_ret_kurser(df):
             return 0.0
 
     df["Kurs_ved_analyse"] = df["Kurs_ved_analyse"].apply(ret_tal)
+    df["Kurs_num"] = df["Kurs_ved_analyse"]
     return df
+
 
 
 # --- FORSIDE: LIVE CIRKELDIAGRAM OVER TRÆFSIKKERHED ---
