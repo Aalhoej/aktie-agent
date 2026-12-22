@@ -28,13 +28,8 @@ NTFY_EMNE = os.environ["NTFY_EMNE"]
 SHEET_URL = os.environ["SHEET_URL"]
 GCP_INFO = json.loads(os.environ["GCP_JSON"])
 
-C25_AKTIER = [
-    "NOVO-B.CO", "DSV.CO", "VWS.CO", "ORSTED.CO", "DANSKE.CO",
-    "CARL-B.CO", "MAERSK-B.CO", "MAERSK-A.CO", "NSIS-B.CO", "GMAB.CO",
-    "PNDORA.CO", "COLO-B.CO", "TRYG.CO", "DEMANT.CO", "GN.CO",
-    "AMBU-B.CO", "BAVA.CO", "ISS.CO", "JYSK.CO", "NKT.CO",
-    "NDA-DK.CO", "ROCK-B.CO", "RBREW.CO", "SYDB.CO", "ZEAL.CO"
-]
+AKTIER = hent_aktive_aktier_fra_sheet(sheet)
+
 
 ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
