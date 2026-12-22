@@ -286,8 +286,8 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     --- AKTUELLE NYHEDER ---
     {' | '.join(nyheder)}
     """
-    modeller = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
-
+    modeller = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    
     sidste_fejl = ""
     for valgt_model in modeller:
         try:
@@ -303,7 +303,8 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
             return json.loads(response.text)
         except Exception as e:
             sidste_fejl = f"{valgt_model}: {e}"
-            time.sleep(1)
+            time.sleep(2)
+
 
     # Automatisk backup via Mistral AI hvis Gemini fejler
     mistral_key = st.secrets.get("MISTRAL_API_KEY", "")
