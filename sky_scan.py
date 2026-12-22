@@ -15,11 +15,12 @@ from datetime import datetime
 def hent_aktive_aktier_fra_sheet(sheet):
     ws = sheet.worksheet("Aktieliste")
     records = ws.get_all_records()
-    aktive = {}
+    aktive = []
     for r in records:
         if str(r.get("Aktiv", "")).upper() == "TRUE":
-            aktive[r["Navn"]] = r["Ticker"]
+            aktive.append(str(r["Ticker"]).strip())
     return aktive
+
 
 socket.setdefaulttimeout(15)
 
