@@ -317,7 +317,16 @@ with tab2:
         for i, kode in enumerate(aktier):
             data, _ = hent_data(kode)
             nyheder = hent_nyheder(kode, data["firmanavn"])
-            vurdering = kør_ai_analyse(kode, data, nyheder)
+                vurdering = kør_ai_analyse(kode, data, nyheder)
+                if vurdering:
+                    gem_i_historik(kode, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
+                    send_mobil_notifikation(kode, data["firmanavn"], vurdering["anbefaling"], data["pris"], data["valuta"], vurdering["begrundelse"])
+                    resultater.append({"Ticker": kode, "Anbefaling": vurdering["anbefaling"], "Score": vurdering["sentiment_score"], "Begrundelse": vurdering["begrundelse"]})
+                else:
+                    resultater.append({"Ticker": kode, "Anbefaling": "FEJL (Prøv igen)", "Score": 0, "Begrundelse": "AI-serveren svarede ikke i tide."})
+                if i < len(aktier) - 1:
+                    time.sleep(4.5)
+
             gem_i_historik(kode, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
             send_mobil_notifikation(kode, data["firmanavn"], vurdering["anbefaling"], data["pris"], data["valuta"], vurdering["begrundelse"])
             resultater.append({"Ticker": kode, "Anbefaling": vurdering["anbefaling"], "Score": vurdering["sentiment_score"], "Begrundelse": vurdering["begrundelse"]})
