@@ -374,8 +374,8 @@ def rens_og_ret_kurser(df):
     if df.empty or "Kurs_ved_analyse" not in df.columns:
         return df
 
-    def ret_tal(val):
-        s = str(val).strip()
+    def ret_tal(row):
+        s = str(row["Kurs_ved_analyse"]).strip()
         if not s or s.lower() == "nan":
             return 0.0
         if "," in s and "." not in s:
@@ -383,13 +383,29 @@ def rens_og_ret_kurser(df):
         elif "." in s and "," in s:
             s = s.replace(".", "").replace(",", ".")
         try:
-            return round(float(s), 2)
+            kurs = float(s)
         except Exception:
             return 0.0
 
-    df["Kurs_ved_analyse"] = df["Kurs_ved_analyse"].apply(ret_tal)
+        ticker = str(row.get("Ticker", ""))
+        valuta = str(row.get("Valuta", ""))
+
+        # Ret C25-aktier mod deres normalpris (f.eks. 14065 -> 1406.5)
+        if ticker in C25_NORMAL_PRIS:
+            normal = C25_NORMAL_PRIS[ticker]
+            while kurs > normal * 4:
+                kurs /= 10.0
+        # Ret udenlandske aktier (f.eks. NVDA = 14144 -> 141.44)
+        elif valuta == "USD" and kurs > 2500:
+            while kurs > 2500:
+                kurs /= 10.0
+
+        return round(kurs, 2)
+
+    df["Kurs_ved_analyse"] = df.apply(ret_tal, axis=1)
     df["Kurs_num"] = df["Kurs_ved_analyse"]
     return df
+
 
 
 
