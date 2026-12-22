@@ -36,20 +36,34 @@ def hent_aktieliste(sheet):
 def soeg_aktier_yahoo(soegeord):
     if not soegeord or len(soegeord.strip()) < 2:
         return []
+    forslag = []
+    # 1. Primær søgning via Yahoo Finance
     try:
         url = f"https://yahoo.com{urllib.parse.quote(soegeord)}&quotesCount=8&newsCount=0"
         headers = {"User-Agent": "Mozilla/5.0"}
         res = requests.get(url, headers=headers, timeout=5).json()
-        forslag = []
         for q in res.get("quotes", []):
             if q.get("quoteType") in ["EQUITY", "ETF"]:
                 navn = q.get("shortname") or q.get("longname") or q.get("symbol")
                 ticker = q.get("symbol")
                 boers = q.get("exchDisp", "")
                 forslag.append((f"{navn} ({ticker}) - {boers}", navn, ticker))
-        return forslag
     except Exception:
-        return []
+        pass
+
+    # 2. Backup via Finnhub (hvis Yahoo blokerer serverens IP)
+    if not forslag:
+        try:
+            res_fh = finnhub_client.symbol_lookup(soegeord)
+            for item in res_fh.get("result", [])[:8]:
+                navn = item.get("description") or item.get("symbol")
+                ticker = item.get("symbol")
+                forslag.append((f"{navn} ({ticker})", navn, ticker))
+        except Exception:
+            pass
+
+    return forslag
+
 
 def vis_overvaagningsliste(sheet):
     st.subheader("📋 Overvågningsliste (Køb / Hold / Sælg)")
