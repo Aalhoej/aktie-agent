@@ -153,21 +153,27 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     --- AKTUELLE NYHEDER ---
     {' | '.join(nyheder)}
     """
-    modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
-    for forsoeg in range(4):
+    modeller = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
+    for forsoeg in range(3):
         valgt_model = modeller[forsoeg % len(modeller)]
         try:
             response = ai_client.models.generate_content(
                 model=valgt_model,
                 contents=prompt,
-                config={"response_mime_type": "application/json", "response_schema": AktieVurdering, "temperature": 0.2}
+                config={
+                    "response_mime_type": "application/json",
+                    "response_schema": AktieVurdering,
+                    "temperature": 0.2
+                }
             )
             return json.loads(response.text)
         except Exception as e:
-            if forsoeg < 3:
-                time.sleep(5)
-                continue
-            raise e
+            if forsoeg < 2:
+                time.sleep(2)
+            else:
+                st.warning(f"Googles AI-server er midlertidigt overbelastet ({type(e).__name__}). Prøv igen om et øjeblik.")
+                return None
+
 
 
 st.title("📈 Din Personlige AI-Aktieagent")
