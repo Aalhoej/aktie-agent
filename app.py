@@ -349,11 +349,7 @@ with tab2:
             if i < len(aktier) - 1:
                 time.sleep(4.5)
 
-            gem_i_historik(kode, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
-            send_mobil_notifikation(kode, data["firmanavn"], vurdering["anbefaling"], data["pris"], data["valuta"], vurdering["begrundelse"])
-            resultater.append({"Ticker": kode, "Anbefaling": vurdering["anbefaling"], "Score": vurdering["sentiment_score"], "Begrundelse": vurdering["begrundelse"]})
-            if i < len(aktier) - 1:
-                time.sleep(4.5)
+
         st.dataframe(resultater, use_container_width=True)
 
 with tab3:
