@@ -564,11 +564,13 @@ with tab3:
                     else:
                         status = "➖ HOLD"
                         
-                    opdateret.append({
-                        "Dato": row["Dato"], "Aktie": t, "Anbefaling": anb,
-                        "Dengang": round(gl_kurs, 2), "I dag": round(ny_kurs, 2), 
-                        "Udvikling": f"{pct:+.2f}%", "Resultat": status
-                    })
+                opdateret.append({
+                    "Dato": row["Dato"], "Aktie": t, "Anbefaling": anb,
+                    "Dengang": round(gl_kurs, 2), "I dag": round(ny_kurs, 2),
+                    "Valuta": row.get("Valuta", "DKK"),
+                    "Udvikling": f"{pct:+.2f}%", "Resultat": status
+                })
+
                     
             if eval_antal > 0:
                 st.metric("Samlet træfsikkerhed (KØB/SÆLG)", f"{(ramt / eval_antal) * 100:.1f}% ({ramt}/{eval_antal})")
