@@ -33,6 +33,23 @@ def hent_aktieliste(sheet):
         ws = sheet.add_worksheet(title="Aktieliste", rows=100, cols=3)
         ws.append_row(["Navn", "Ticker", "Aktiv"])
         return pd.DataFrame(columns=["Navn", "Ticker", "Aktiv"]), ws
+def soeg_aktier_yahoo(soegeord):
+    if not soegeord or len(soegeord.strip()) < 2:
+        return []
+    try:
+        url = f"https://yahoo.com{urllib.parse.quote(soegeord)}&quotesCount=8&newsCount=0"
+        headers = {"User-Agent": "Mozilla/5.0"}
+        res = requests.get(url, headers=headers, timeout=5).json()
+        forslag = []
+        for q in res.get("quotes", []):
+            if q.get("quoteType") in ["EQUITY", "ETF"]:
+                navn = q.get("shortname") or q.get("longname") or q.get("symbol")
+                ticker = q.get("symbol")
+                boers = q.get("exchDisp", "")
+                forslag.append((f"{navn} ({ticker}) - {boers}", navn, ticker))
+        return forslag
+    except Exception:
+        return []
 
 def vis_overvaagningsliste(sheet):
     st.subheader("📋 Overvågningsliste (Køb / Hold / Sælg)")
