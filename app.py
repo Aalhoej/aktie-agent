@@ -370,15 +370,37 @@ C25_NORMAL_PRIS = {
 }
 
 def rens_og_ret_kurser(df):
-    df["Kurs_num"] = pd.to_numeric(df["Kurs_ved_analyse"].astype(str).str.replace(",", "."), errors="coerce").astype(float)
-    for t, normal in C25_NORMAL_PRIS.items():
-        # Hvis tallet i arket er mellem 4x og 40x højere end normalt -> divider med 10 (f.eks. 4721 -> 472.1)
-        mask_10 = (df["Ticker"] == t) & (df["Kurs_num"] > normal * 4) & (df["Kurs_num"] <= normal * 40)
-        df.loc[mask_10, "Kurs_num"] = df.loc[mask_10, "Kurs_num"] / 10
-        # Hvis tallet i arket er over 40x højere end normalt -> divider med 100 (f.eks. 15515 -> 155.15)
-        mask_100 = (df["Ticker"] == t) & (df["Kurs_num"] > normal * 40)
-        df.loc[mask_100, "Kurs_num"] = df.loc[mask_100, "Kurs_num"] / 100
+    if df.empty or "Kurs_ved_analyse" not in df.columns:
+        return df
+
+    def ret_tal(row):
+        val = str(row["Kurs_ved_analyse"]).strip()
+        # Hvis værdien kommer fra Google Sheets med dansk komma (f.eks. "141,44")
+        if "," in val and "." not in val:
+            val = val.replace(",", ".")
+        try:
+            kurs = float(val)
+        except Exception:
+            return row["Kurs_ved_analyse"]
+
+        ticker = str(row.get("Ticker", ""))
+        valuta = str(row.get("Valuta", ""))
+
+        # Ret kendte C25-aktier mod normalpris
+        if ticker in C25_NORMAL_PRIS:
+            normal = C25_NORMAL_PRIS[ticker]
+            while kurs > normal * 5:
+                kurs /= 10.0
+
+        # Ret udenlandske USD-aktier (f.eks. NVDA = 14144 -> 141.44), hvis komma er røget
+        elif valuta == "USD" and kurs > 3000:
+            kurs /= 100.0
+
+        return round(kurs, 2)
+
+    df["Kurs_ved_analyse"] = df.apply(ret_tal, axis=1)
     return df
+
 # --- FORSIDE: LIVE CIRKELDIAGRAM OVER TRÆFSIKKERHED ---
 try:
     _sheet = hent_google_sheet()
