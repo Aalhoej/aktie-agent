@@ -158,7 +158,8 @@ for i, ticker in enumerate(C25_AKTIER):
         {' | '.join(nyheder)}
         """
 
-        modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+        modeller = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+
         vurdering = None
         for forsoeg in range(3):
             valgt_model = modeller[forsoeg % len(modeller)]
