@@ -28,9 +28,6 @@ NTFY_EMNE = os.environ["NTFY_EMNE"]
 SHEET_URL = os.environ["SHEET_URL"]
 GCP_INFO = json.loads(os.environ["GCP_JSON"])
 
-AKTIER = hent_aktive_aktier_fra_sheet(sheet)
-
-
 ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 s = chr(47)
@@ -39,6 +36,8 @@ scopes = [f"https:{s}{s}{g_api}{s}auth{s}spreadsheets", f"https:{s}{s}{g_api}{s}
 creds = Credentials.from_service_account_info(GCP_INFO, scopes=scopes)
 spreadsheet = gspread.authorize(creds).open_by_url(SHEET_URL)
 sheet = spreadsheet.sheet1
+
+AKTIER = hent_aktive_aktier_fra_sheet(spreadsheet)
 
 # Hent eller opret fanen 'Læringslog' automatisk
 try:
