@@ -23,16 +23,21 @@ SHEET_URL = st.secrets["SHEET_URL"]
 def hent_aktieliste(sheet):
     try:
         ws = sheet.worksheet("Aktieliste")
-        data = ws.get_all_records()
-        df = pd.DataFrame(data)
-        if not df.empty:
-            df["Aktiv"] = df["Aktiv"].astype(str).str.upper() == "TRUE"
-        return df, ws
-    except Exception:
-        # Opretter fanen automatisk, hvis den ikke findes
+    except gspread.WorksheetNotFound:
         ws = sheet.add_worksheet(title="Aktieliste", rows=100, cols=3)
         ws.append_row(["Navn", "Ticker", "Aktiv"])
         return pd.DataFrame(columns=["Navn", "Ticker", "Aktiv"]), ws
+
+    data = ws.get_all_records()
+    df = pd.DataFrame(data)
+    if df.empty or "Aktiv" not in df.columns:
+        ws.clear()
+        ws.append_row(["Navn", "Ticker", "Aktiv"])
+        return pd.DataFrame(columns=["Navn", "Ticker", "Aktiv"]), ws
+
+    df["Aktiv"] = df["Aktiv"].astype(str).str.upper() == "TRUE"
+    return df, ws
+
 def soeg_aktier_yahoo(soegeord):
     if not soegeord or len(soegeord.strip()) < 2:
         return []
