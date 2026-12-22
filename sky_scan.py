@@ -38,7 +38,7 @@ creds = Credentials.from_service_account_info(GCP_INFO, scopes=scopes)
 spreadsheet = gspread.authorize(creds).open_by_url(SHEET_URL)
 sheet = spreadsheet.sheet1
 
-AKTIER = hent_aktive_aktier_fra_sheet(spreadsheet)
+C25_AKTIER = hent_aktive_aktier_fra_sheet(spreadsheet)
 
 # Hent eller opret fanen 'Læringslog' automatisk
 try:
