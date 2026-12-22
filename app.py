@@ -388,9 +388,10 @@ except Exception:
 tab1, tab2, tab3, tab4 = st.tabs(["🔎 Analyse", "📊 Watchlist", "🎯 Træfsikkerhed", "📅 Morgen vs. Eftermiddag"])
 
 with tab1:
-    valgt_navn = st.selectbox("Vælg C25-aktie:", options=sorted(C25_AKTIER.keys()))
+    valgt_navn = st.selectbox("Vælg aktie fra overvågningslisten:", options=sorted(C25_AKTIER.keys()))
     ekstra_kode = st.text_input("Eller indtast anden ticker (valgfri, f.eks. TSLA):").strip().upper()
-    ticker_input = ekstra_kode if ekstra_kode else C25_AKTIER[valgt_navn]
+    ticker_input = ekstra_kode if ekstra_kode else (C25_AKTIER[valgt_navn] if valgt_navn else "")
+
     
     if st.button("Analyser aktie", type="primary"):
         with st.spinner(f"Analyserer {ticker_input}..."):
