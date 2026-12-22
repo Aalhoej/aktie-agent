@@ -153,9 +153,9 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     --- AKTUELLE NYHEDER ---
     {' | '.join(nyheder)}
     """
-    modeller = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]
-    for forsoeg in range(3):
-        valgt_model = modeller[forsoeg % len(modeller)]
+    modeller = ["gemini-3.5-flash", "gemini-2.5-flash"]
+    sidste_fejl = ""
+    for valgt_model in modeller:
         try:
             response = ai_client.models.generate_content(
                 model=valgt_model,
@@ -168,11 +168,33 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
             )
             return json.loads(response.text)
         except Exception as e:
-            if forsoeg < 2:
-                time.sleep(2)
-            else:
-                st.warning(f"Googles AI-server er midlertidigt overbelastet ({type(e).__name__}). Prøv igen om et øjeblik.")
-                return None
+            sidste_fejl = f"{valgt_model}: {e}"
+            time.sleep(1)
+
+    # Automatisk backup via Mistral AI hvis Gemini fejler
+    mistral_key = st.secrets.get("MISTRAL_API_KEY", "")
+    if mistral_key:
+        try:
+            m_prompt = prompt + '\n\nSvar UDELUKKENDE med valid JSON i dette format: {"anbefaling": "KØB/HOLD/SÆLG", "sentiment_score": 0, "begrundelse": "...", "risici": ["...", "..."]}'
+            m_res = requests.post(
+                "https://api." + "mistral.ai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {mistral_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "mistral-small-latest",
+                    "messages": [{"role": "user", "content": m_prompt}],
+                    "response_format": {"type": "json_object"},
+                    "temperature": 0.2
+                },
+                timeout=20
+            )
+            if m_res.status_code == 200:
+                return json.loads(m_res.json()["choices"][0]["message"]["content"])
+        except Exception as me:
+            sidste_fejl += f" | Mistral: {me}"
+
+    st.error(f"AI-fejl: {sidste_fejl}")
+    return None
+
 
 
 
