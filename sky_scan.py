@@ -12,6 +12,15 @@ from google.oauth2.service_account import Credentials
 from pydantic import BaseModel, Field
 from datetime import datetime
 
+def hent_aktive_aktier_fra_sheet(sheet):
+    ws = sheet.worksheet("Aktieliste")
+    records = ws.get_all_records()
+    aktive = {}
+    for r in records:
+        if str(r.get("Aktiv", "")).upper() == "TRUE":
+            aktive[r["Navn"]] = r["Ticker"]
+    return aktive
+
 socket.setdefaulttimeout(15)
 
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
