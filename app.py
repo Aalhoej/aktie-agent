@@ -290,7 +290,10 @@ with tab1:
             data, hist = hent_data(ticker_input)
             nyheder = hent_nyheder(ticker_input, data["firmanavn"])
             vurdering = kør_ai_analyse(ticker_input, data, nyheder)
-            st.session_state["seneste"] = (ticker_input, data, hist, vurdering)
+            if vurdering:
+                gem_i_historik(ticker_input, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
+                st.session_state["seneste"] = (ticker_input, data, hist, vurdering)
+
 
     if "seneste" in st.session_state:
         t_kode, data, hist, vurdering = st.session_state["seneste"]
