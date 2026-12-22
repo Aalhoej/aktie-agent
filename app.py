@@ -287,6 +287,18 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
 
 st.title("📈 Din Personlige AI-Aktieagent")
 
+
+def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundelse):
+    sheet = hent_google_sheet()
+    pris_str = str(round(float(pris), 2)).replace(".", ",") if pris != "N/A" else "0"
+    sheet.append_row([
+        datetime.now().strftime("%Y-%m-%d %H:%M"), ticker, firmanavn,
+        pris_str, valuta,
+        anbefaling.upper(), int(score), begrundelse
+    ], value_input_option="USER_ENTERED")
+
+
+
 with st.sidebar:
     regneark = hent_hele_regnearket()
     C25_AKTIER = vis_overvaagningsliste(regneark)
@@ -301,24 +313,6 @@ with st.sidebar:
     koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
     koer_hele_c25 = st.button("📋 Scan hele overvågningslisten", use_container_width=True)
 
-
-def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundelse):
-    sheet = hent_google_sheet()
-    pris_str = str(round(float(pris), 2)).replace(".", ",") if pris != "N/A" else "0"
-    sheet.append_row([
-        datetime.now().strftime("%Y-%m-%d %H:%M"), ticker, firmanavn,
-        pris_str, valuta,
-        anbefaling.upper(), int(score), begrundelse
-    ], value_input_option="USER_ENTERED")
-
-
-
-with st.sidebar:
-    st.header("📋 Overvågningsliste")
-    valgte_danske = st.multiselect("Vælg C25-aktier:", options=list(C25_AKTIER.keys()), default=["Novo Nordisk B", "DSV", "Ørsted"])
-    ekstra_tickere = st.text_input("Udenlandske tickere:", value="")
-    koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
-    koer_hele_c25 = st.button("🇩🇰 Scan hele C25", use_container_width=True)
 C25_NORMAL_PRIS = {
     "NOVO-B.CO": 300, "DSV.CO": 1400, "VWS.CO": 160, "ORSTED.CO": 150,
     "DANSKE.CO": 350, "CARL-B.CO": 1000, "MAERSK-B.CO": 12000, "MAERSK-A.CO": 12000,
