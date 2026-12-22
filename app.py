@@ -19,6 +19,74 @@ GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 FINNHUB_API_KEY = st.secrets["FINNHUB_API_KEY"]
 NTFY_EMNE = st.secrets["NTFY_EMNE"]
 SHEET_URL = st.secrets["SHEET_URL"]
+def hent_aktieliste(sheet):
+    try:
+        ws = sheet.worksheet("Aktieliste")
+        data = ws.get_all_records()
+        df = pd.DataFrame(data)
+        if not df.empty:
+            df["Aktiv"] = df["Aktiv"].astype(str).str.upper() == "TRUE"
+        return df, ws
+    except Exception:
+        # Opretter fanen automatisk, hvis den ikke findes
+        ws = sheet.add_worksheet(title="Aktieliste", rows=100, cols=3)
+        ws.append_row(["Navn", "Ticker", "Aktiv"])
+        return pd.DataFrame(columns=["Navn", "Ticker", "Aktiv"]), ws
+
+def vis_overvaagningsliste(sheet):
+    st.subheader("📋 Overvågningsliste (Køb / Hold / Sælg)")
+    df_aktier, ws_aktier = hent_aktieliste(sheet)
+
+    # 1. Formular til at tilføje ny aktie
+    with st.expander("➕ Tilføj ny aktie til listen"):
+        with st.form("ny_aktie_form", clear_on_submit=True):
+            col1, col2 = st.columns(2)
+            ny_navn = col1.text_input("Aktienavn (f.eks. Apple)")
+            ny_ticker = col2.text_input("Yahoo Ticker (f.eks. AAPL eller DSV.CO)").upper().strip()
+            tilfoej = st.form_submit_button("Tilføj aktie")
+
+            if tilfoej and ny_navn and ny_ticker:
+                if not df_aktier.empty and ny_ticker in df_aktier["Ticker"].values:
+                    st.warning("Aktien findes allerede på listen.")
+                else:
+                    ws_aktier.append_row([ny_navn, ny_ticker, True], value_input_option="USER_ENTERED")
+                    st.success(f"{ny_navn} ({ny_ticker}) er tilføjet!")
+                    st.rerun()
+
+    # 2. Interaktiv tabel med flueben
+    if not df_aktier.empty:
+        redigeret_df = st.data_editor(
+            df_aktier,
+            column_config={
+                "Aktiv": st.column_config.CheckboxColumn("Hold øje med", default=True),
+                "Navn": st.column_config.TextColumn("Aktie", disabled=True),
+                "Ticker": st.column_config.TextColumn("Ticker", disabled=True),
+            },
+            hide_index=True,
+            use_container_width=True,
+            key="aktie_editor"
+        )
+
+        if st.button("💾 Gem valg"):
+            # Overskriv fanen med opdaterede flueben
+            ws_aktier.clear()
+            ws_aktier.append_row(["Navn", "Ticker", "Aktiv"])
+            raekker = [
+                [row["Navn"], row["Ticker"], bool(row["Aktiv"])]
+                for _, row in redigeret_df.iterrows()
+            ]
+            if raekker:
+                ws_aktier.append_rows(raekker, value_input_option="USER_ENTERED")
+            st.success("Overvågningslisten er opdateret i Google Sheets!")
+            st.rerun()
+
+        # Returner kun de aktier, hvor der er sat flueben
+        aktive_aktier = dict(zip(
+            redigeret_df[redigeret_df["Aktiv"]]["Navn"],
+            redigeret_df[redigeret_df["Aktiv"]]["Ticker"]
+        ))
+        return aktive_aktier
+    return {}
 
 ai_client = genai.Client(api_key=GEMINI_API_KEY)
 finnhub_client = finnhub.Client(api_key=FINNHUB_API_KEY)
