@@ -287,16 +287,20 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
 
 st.title("📈 Din Personlige AI-Aktieagent")
 
-C25_AKTIER = {
-    "Novo Nordisk B": "NOVO-B.CO", "DSV": "DSV.CO", "Vestas Wind Systems": "VWS.CO",
-    "Ørsted": "ORSTED.CO", "Danske Bank": "DANSKE.CO", "Carlsberg B": "CARL-B.CO",
-    "A.P. Møller - Mærsk B": "MAERSK-B.CO", "Novonesis B": "NSIS-B.CO", "Genmab": "GMAB.CO",
-    "Pandora": "PNDORA.CO", "Coloplast B": "COLO-B.CO", "Tryg": "TRYG.CO",
-    "Demant": "DEMANT.CO", "GN Store Nord": "GN.CO", "Ambu B": "AMBU-B.CO",
-    "Bavarian Nordic": "BAVA.CO", "ISS": "ISS.CO", "Jyske Bank": "JYSK.CO",
-    "NKT": "NKT.CO", "Nordea Bank": "NDA-DK.CO", "Rockwool B": "ROCK-B.CO",
-    "Royal Unibrew": "RBREW.CO", "Sydbank": "SYDB.CO", "Zealand Pharma": "ZEAL.CO"
-}
+with st.sidebar:
+    regneark = hent_hele_regnearket()
+    C25_AKTIER = vis_overvaagningsliste(regneark)
+    
+    st.divider()
+    valgte_danske = st.multiselect(
+        "Vælg aktier til hurtig-scan:",
+        options=list(C25_AKTIER.keys()),
+        default=list(C25_AKTIER.keys())[:3]
+    )
+    ekstra_tickere = st.text_input("Ekstra tickere (engangstjek):", value="")
+    koer_watchlist = st.button("🔍 Scan valgte", type="primary", use_container_width=True)
+    koer_hele_c25 = st.button("📋 Scan hele overvågningslisten", use_container_width=True)
+
 
 def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundelse):
     sheet = hent_google_sheet()
