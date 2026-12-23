@@ -348,9 +348,12 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
                 timeout=20
             )
             data_m = res.json()
+            if "choices" not in data_m:
+                raise Exception(str(data_m))
             return json.loads(data_m["choices"][0]["message"]["content"])
         except Exception as e:
             sidste_fejl += f" | Mistral: {e}"
+
 
 
     st.error(f"AI-fejl: {sidste_fejl}")
