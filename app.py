@@ -308,56 +308,38 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     --- AKTUELLE NYHEDER ---
     {' | '.join(nyheder)}
     """
+      api_noegler = [
+        st.secrets.get("GEMINI_API_KEY", ""),
+        st.secrets.get("GEMINI_API_KEY_2", "")
+    ]
+    api_noegler = [k for k in api_noegler if k]
     modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 
-    
     sidste_fejl = ""
-    for valgt_model in modeller:
-        try:
-            response = ai_client.models.generate_content(
-                model=valgt_model,
-                contents=prompt,
-                config={
-                    "response_mime_type": "application/json",
-                    "response_schema": AktieVurdering,
-                    "temperature": 0.2
-                }
-            )
-            return json.loads(response.text)
-        except Exception as e:
-            sidste_fejl = f"{valgt_model}: {e}"
-            time.sleep(5)
+    for noegle in api_noegler:
+        midlertidig_client = genai.Client(api_key=noegle)
+        for valgt_model in modeller:
+            for forsoeg in range(2):
+                try:
+                    response = midlertidig_client.models.generate_content(
+                        model=valgt_model,
+                        contents=prompt,
+                        config={
+                            "response_mime_type": "application/json",
+                            "response_schema": AktieVurdering,
+                            "temperature": 0.2
+                        }
+                    )
+                    return json.loads(response.text)
+                except Exception as e:
+                    sidste_fejl = f"{valgt_model}: {e}"
+                    if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                        break
+                    time.sleep(3)
 
-
-
-    # Automatisk backup via Mistral AI hvis Gemini fejler
-    mistral_key = st.secrets.get("MISTRAL_API_KEY", "")
-    if mistral_key:
-        try:
-            mistral_url = "https://" + "api.mistral.ai" + "/v1/chat/completions"
-            res = requests.post(
-                mistral_url,
-                headers={"Authorization": f"Bearer {mistral_key}", "Content-Type": "application/json"},
-
-                json={
-                    "model": "mistral-small-latest",
-                    "messages": [{"role": "user", "content": prompt + "\nSvar KUN med valid JSON med felterne: anbefaling (KØB, HOLD eller SÆLG), sentiment_score (heltal -10 til 10), begrundelse (tekst)."}],
-                    "response_format": {"type": "json_object"},
-                    "temperature": 0.2
-                },
-                timeout=20
-            )
-            data_m = res.json()
-            if "choices" not in data_m:
-                raise Exception(str(data_m))
-            return json.loads(data_m["choices"][0]["message"]["content"])
-        except Exception as e:
-            sidste_fejl += f" | Mistral: {e}"
-
-
-
-    st.error(f"AI-fejl: {sidste_fejl}")
+    st.error("Alle dagens gratis AI-analyser er brugt for i dag – prøv igen i morgen.")
     return None
+
 
 
 
