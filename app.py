@@ -14,6 +14,8 @@ from google import genai
 from google.oauth2.service_account import Credentials
 from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
 
 GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
 FINNHUB_API_KEY = st.secrets["FINNHUB_API_KEY"]
