@@ -342,7 +342,7 @@ def gem_i_historik(ticker, firmanavn, pris, valuta, anbefaling, score, begrundel
     sheet = hent_google_sheet()
     pris_str = str(round(float(pris), 2)).replace(".", ",") if pris != "N/A" else "0"
     sheet.append_row([
-        datetime.now().strftime("%Y-%m-%d %H:%M"), ticker, firmanavn,
+    datetime.now(ZoneInfo("Europe/Copenhagen")).strftime("%Y-%m-%d %H:%M"), ticker, firmanavn,
         pris_str, valuta,
         anbefaling.upper(), int(score), begrundelse
     ], value_input_option="USER_ENTERED")
