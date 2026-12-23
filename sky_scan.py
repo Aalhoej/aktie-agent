@@ -17,10 +17,10 @@ from zoneinfo import ZoneInfo
 def hent_aktive_aktier_fra_sheet(sheet):
     ws = sheet.worksheet("Aktieliste")
     records = ws.get_all_records()
-    aktive = []
+    aktive = {}
     for r in records:
         if str(r.get("Aktiv", "")).upper() == "TRUE":
-            aktive.append(str(r["Ticker"]).strip())
+            aktive[str(r["Ticker"]).strip()] = str(r["Navn"]).strip()
     return aktive
 
 
@@ -119,9 +119,22 @@ for i, ticker in enumerate(C25_AKTIER):
             
         pris = round(float(hist['Close'].iloc[-1]), 2)
         dagens_nye_kurser[ticker] = pris
-        info = aktie.info
-        firmanavn = info.get("shortName", ticker)
-        valuta = info.get("currency", "DKK")
+            firmanavn = C25_AKTIER.get(ticker, ticker)
+            try:
+                valuta = aktie.fast_info.get("currency")
+            except Exception:
+                valuta = None
+            if not valuta:
+                if ticker.endswith(".CO"):
+                    valuta = "DKK"
+                elif ticker.endswith(".ST"):
+                    valuta = "SEK"
+                elif ticker.endswith(".OL"):
+                    valuta = "NOK"
+                elif ticker.endswith((".DE", ".PA", ".AS")):
+                    valuta = "EUR"
+                else:
+                    valuta = "USD"
         
         teknik_info = ""
         if len(hist) > 14:
@@ -145,7 +158,7 @@ for i, ticker in enumerate(C25_AKTIER):
         Du er en selvlærende aktieanalytiker. Analyser {firmanavn} ({ticker}) på fejlfrit dansk.
         
         NØGLETAL & TEKNIK:
-        Kurs: {pris} {valuta}, P/E: {info.get('trailingPE', 'N/A')}, Forward P/E: {info.get('forwardPE', 'N/A')}, {teknik_info}
+        Kurs: {pris} {valuta}, {teknik_info}
         
         DINE TIDLIGERE KALD PÅ DENNE AKTIE:
         {erfaring}
@@ -198,7 +211,8 @@ for i, ticker in enumerate(C25_AKTIER):
     if i < len(C25_AKTIER) - 1:
         time.sleep(4)
 # --- DAGENS EVALUERING & LÆRINGSNOTER (Kører ved eftermiddagsscanningen) ---
-nu = datetime.now()
+nu = datetime.now(ZoneInfo("Europe/Copenhagen"))
+if nu.hour >= 14:  # Kører ved eftermiddagsscanningen kl. 14:00+ dansk tid
 if nu.hour >= 13:  # UTC tid >= 13 svarer til kl. 14:00+ dansk tid
     print("Evaluerer dagens morgen-anbefalinger og genererer læringsnoter...", flush=True)
     i_dag_str = nu.strftime("%Y-%m-%d")
