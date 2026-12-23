@@ -173,22 +173,30 @@ for i, ticker in enumerate(C25_AKTIER):
         {' | '.join(nyheder)}
         """
 
-        modeller = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    modeller = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash"
+    ]
+    
+    sidste_fejl = ""
+    for valgt_model in modeller:
+        try:
+            response = ai_client.models.generate_content(
+                model=valgt_model,
+                contents=prompt,
+                config={
+                    "response_mime_type": "application/json",
+                    "response_schema": AktieVurdering,
+                    "temperature": 0.2
+                }
+            )
+            return json.loads(response.text)
+        except Exception as e:
+            sidste_fejl = f"{valgt_model}: {e}"
+            time.sleep(5)
 
-        vurdering = None
-        for forsoeg in range(3):
-            valgt_model = modeller[forsoeg % len(modeller)]
-            try:
-                response = ai_client.models.generate_content(
-                    model=valgt_model,
-                    contents=prompt,
-                    config={"response_mime_type": "application/json", "response_schema": AktieVurdering, "temperature": 0.2}
-                )
-                vurdering = json.loads(response.text)
-                break
-            except Exception as e:
-                print(f"AI-fejl for {ticker} (forsøg {forsoeg+1}): {e}", flush=True)
-                time.sleep(5)
                 
         if vurdering:
             anb = vurdering["anbefaling"].upper()
