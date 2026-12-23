@@ -551,22 +551,22 @@ with tab3:
                 gl_kurs = row["Kurs_num"]
                 ny_kurs = live_kurser.get(t)
                 
-                if ny_kurs and pd.notna(gl_kurs) and gl_kurs > 0:
-                    pct = ((ny_kurs - gl_kurs) / gl_kurs) * 100
-                    if "KØB" in anb:
-                        eval_antal += 1
-                        status = "✅ Rigtigt" if pct > 0 else "❌ Forkert"
-                        if pct > 0:
-                            ramt += 1
-                    elif "SÆLG" in anb:
-                        eval_antal += 1
-                        status = "✅ Rigtigt" if pct < 0 else "❌ Forkert"
-                        if pct < 0:
-                            ramt += 1
-                    else:
-                        status = "➖ HOLD"
-                        
+                if ny_kurs is None or isinstance(ny_kurs, str) or ny_kurs <= 0 or gl_kurs <= 0:
+                    continue
+                if "KØB" in anb:
+                    eval_antal += 1
+                    status = "✅ Rigtigt" if pct > 0 else "❌ Forkert"
+                    if pct > 0:
+                        ramt += 1
+                elif "SÆLG" in anb:
+                    eval_antal += 1
+                    status = "✅ Rigtigt" if pct < 0 else "❌ Forkert"
+                    if pct < 0:
+                        ramt += 1
+                else:
+                    status = "➖ HOLD"
                 opdateret.append({
+
                     "Dato": row["Dato"], "Aktie": t, "Anbefaling": anb,
                     "Dengang": round(gl_kurs, 2), "I dag": round(ny_kurs, 2),
                     "Valuta": row.get("Valuta", "DKK"),
