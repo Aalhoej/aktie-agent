@@ -338,22 +338,22 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     mistral_key = st.secrets.get("MISTRAL_API_KEY", "")
     if mistral_key:
         try:
-            m_prompt = prompt + '\n\nSvar UDELUKKENDE med valid JSON i dette format: {"anbefaling": "KØB/HOLD/SÆLG", "sentiment_score": 0, "begrundelse": "...", "risici": ["...", "..."]}'
-            m_res = requests.post(
-                "https://api." + "mistral.ai/v1/chat/completions",
+            res = requests.post(
+                "https://mistral.ai",
                 headers={"Authorization": f"Bearer {mistral_key}", "Content-Type": "application/json"},
                 json={
                     "model": "mistral-small-latest",
-                    "messages": [{"role": "user", "content": m_prompt}],
+                    "messages": [{"role": "user", "content": prompt + "\nSvar KUN med valid JSON med felterne: anbefaling (KØB, HOLD eller SÆLG), sentiment_score (heltal -10 til 10), begrundelse (tekst)."}],
                     "response_format": {"type": "json_object"},
                     "temperature": 0.2
                 },
                 timeout=20
             )
-            if m_res.status_code == 200:
-                return json.loads(m_res.json()["choices"][0]["message"]["content"])
-        except Exception as me:
-            sidste_fejl += f" | Mistral: {me}"
+            data_m = res.json()
+            return json.loads(data_m["choices"][0]["message"]["content"])
+        except Exception as e:
+            sidste_fejl += f" | Mistral: {e}"
+
 
     st.error(f"AI-fejl: {sidste_fejl}")
     return None
