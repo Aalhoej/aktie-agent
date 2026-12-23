@@ -308,12 +308,8 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     --- AKTUELLE NYHEDER ---
     {' | '.join(nyheder)}
     """
-    modeller = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.5-flash"
-    ]
+modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+
     
     sidste_fejl = ""
     for valgt_model in modeller:
