@@ -11,6 +11,8 @@ from google import genai
 from google.oauth2.service_account import Credentials
 from pydantic import BaseModel, Field
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
 
 def hent_aktive_aktier_fra_sheet(sheet):
     ws = sheet.worksheet("Aktieliste")
@@ -180,7 +182,7 @@ for i, ticker in enumerate(C25_AKTIER):
             if "KØB" in anb or "SÆLG" in anb:
                 send_notifikation(f"{anb}: {firmanavn} ({ticker})", f"Kurs: {pris} {valuta}\n\n{vurdering['begrundelse'][:220]}")
             sheet.append_row([
-                datetime.now().strftime("%Y-%m-%d %H:%M"),
+            datetime.now(ZoneInfo("Europe/Copenhagen")).strftime("%Y-%m-%d %H:%M"),
                 ticker,
                 firmanavn,
                 str(pris).replace(".", ","),
