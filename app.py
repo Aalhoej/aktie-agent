@@ -39,6 +39,21 @@ def hent_aktieliste(sheet):
 
     df["Aktiv"] = df["Aktiv"].astype(str).str.upper() == "TRUE"
     return df, ws
+    
+def hent_eksterne_ai_svar(spreadsheet, ticker):
+    try:
+        ws = spreadsheet.worksheet("Ekstern_AI")
+        records = ws.get_all_records()
+        relevante = [r for r in records if str(r.get("Ticker", "")).strip() == ticker]
+        if not relevante:
+            return "Ingen eksterne vurderinger fra ChatGPT/Claude endnu."
+        tekst = ""
+        for r in relevante[-3:]:  # Tager de 3 nyeste vurderinger med
+            tekst += f"- {r.get('Dato')} ({r.get('AI_Model')}): {r.get('Anbefaling')} (Kurs: {r.get('Kurs')}) -> {r.get('Begrundelse')}\n"
+        return tekst
+    except Exception:
+        return "Ingen eksterne vurderinger fra ChatGPT/Claude endnu."
+    
 
 def soeg_aktier_yahoo(soegeord):
     if not soegeord or len(soegeord.strip()) < 2:
@@ -274,6 +289,7 @@ def hent_tidligere_erfaring(ticker: str, aktuel_pris) -> str:
 
 def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     erfaring = hent_tidligere_erfaring(ticker, noegletal['pris'])
+    eksterne_svar = hent_eksterne_ai_svar(hent_hele_regnearket(), ticker)
     prompt = f"""
     Analyser {noegletal['firmanavn']} ({ticker}) på fejlfrit dansk.
     Vurder nøgletal, tekniske indikatorer (RSI/SMA50) og aktuelle nyheder.
@@ -281,6 +297,10 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     VIGTIG SELVREFLEKSION (DINE TIDLIGERE VURDERINGER AF DENNE AKTIE):
     {erfaring}
     Brug denne historik aktivt: Hvis dine tidligere anbefalinger ramte forkert, så overvej hvilken årsag eller risiko du overså dengang, og nævn kort i din begrundelse hvordan dine tidligere vurderinger har klaret sig.
+    
+    EKSTERNE SECOND OPINIONS (ChatGPT / Claude):
+    {eksterne_svar}
+    (Tag hensyn til eventuelle uenigheder eller pointer fra ChatGPT/Claude i din vurdering).
     
     --- NØGLETAL & TEKNIK ---
     {noegletal['tekst']}
@@ -503,6 +523,48 @@ with tab1:
         if st.button("📌 Gem i Google Sheet", type="primary"):
             gem_i_historik(t_kode, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
             st.success("Gemt i Google Sheet!")
+                    st.divider()
+        st.subheader("🤝 Second Opinion: Spørg ChatGPT eller Claude (Gratis via kopi)")
+        st.caption("Kopier teksten herunder ind i ChatGPT eller Claude, og gem derefter deres svar i systemets hukommelse.")
+
+        ekstern_prompt = f"""Jeg bruger et dansk aktie-analysesystem og vil gerne have din 'Second Opinion' på følgende aktie:
+
+Aktie: {data['firmanavn']} ({t_kode})
+Aktuel kurs: {data['pris']} {data['valuta']}
+Vores AI's vurdering: {vurdering['anbefaling']} (Nyheds-score: {vurdering['sentiment_score']}/10)
+Vores AI's begrundelse: {vurdering['begrundelse']}
+
+Seneste nyheder:
+{nyheder}
+
+Opgave:
+1. Er du enig i anbefalingen ({vurdering['anbefaling']})? Svar tydeligt med KØB, HOLD eller SÆLG.
+2. Giv en kort begrundelse (max 3-4 linjer) med fokus på risici, værdiansættelse og momentum, som vores system kan gemme til næste analyse."""
+
+        st.code(ekstern_prompt, language="text")
+
+        with st.form("gem_ekstern_ai_form", clear_on_submit=True):
+            col_ai1, col_ai2 = st.columns(2)
+            valgt_ai = col_ai1.selectbox("Hvilken AI spurgte du?", ["ChatGPT", "Claude", "Mistral", "Anden"])
+            ekstern_anb = col_ai2.selectbox("Hvad anbefalede den?", ["KØB", "HOLD", "SÆLG"])
+            ekstern_tekst = st.text_area("Indsæt svaret / begrundelsen fra ChatGPT eller Claude her:")
+            gem_ekstern = st.form_submit_button("💾 Gem svar i AI-hukommelsen")
+
+            if gem_ekstern and ekstern_tekst.strip():
+                regneark = hent_hele_regnearket()
+                try:
+                    ws_ekstern = regneark.worksheet("Ekstern_AI")
+                except gspread.WorksheetNotFound:
+                    ws_ekstern = regneark.add_worksheet(title="Ekstern_AI", rows=200, cols=6)
+                    ws_ekstern.append_row(["Dato", "Ticker", "AI_Model", "Anbefaling", "Kurs", "Begrundelse"])
+
+                nu_tid = datetime.now(ZoneInfo("Europe/Copenhagen")).strftime("%Y-%m-%d %H:%M")
+                ws_ekstern.append_row(
+                    [nu_tid, t_kode, valgt_ai, ekstern_anb, f"{data['pris']} {data['valuta']}", ekstern_tekst.strip()],
+                    value_input_option="USER_ENTERED"
+                )
+                st.success(f"Svaret fra {valgt_ai} på {t_kode} er gemt og bruges automatisk fremover!")
+
 
 with tab2:
     aktier = list(C25_AKTIER.values()) if koer_hele_c25 else ([C25_AKTIER[n] for n in valgte_danske] + [a.strip().upper() for a in ekstra_tickere.split(",") if a.strip()] if koer_watchlist else list())
