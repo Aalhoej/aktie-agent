@@ -334,9 +334,11 @@ modeller = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
     mistral_key = st.secrets.get("MISTRAL_API_KEY", "")
     if mistral_key:
         try:
+            mistral_url = "https://" + "api.mistral.ai" + "/v1/chat/completions"
             res = requests.post(
-                "https://mistral.ai",
+                mistral_url,
                 headers={"Authorization": f"Bearer {mistral_key}", "Content-Type": "application/json"},
+
                 json={
                     "model": "mistral-small-latest",
                     "messages": [{"role": "user", "content": prompt + "\nSvar KUN med valid JSON med felterne: anbefaling (KØB, HOLD eller SÆLG), sentiment_score (heltal -10 til 10), begrundelse (tekst)."}],
