@@ -523,7 +523,7 @@ with tab1:
         if st.button("📌 Gem i Google Sheet", type="primary"):
             gem_i_historik(t_kode, data["firmanavn"], data["pris"], data["valuta"], vurdering["anbefaling"], vurdering["sentiment_score"], vurdering["begrundelse"])
             st.success("Gemt i Google Sheet!")
-                    st.divider()
+        st.divider()
         st.subheader("🤝 Second Opinion: Spørg ChatGPT eller Claude (Gratis via kopi)")
         st.caption("Kopier teksten herunder ind i ChatGPT eller Claude, og gem derefter deres svar i systemets hukommelse.")
 
