@@ -22,6 +22,20 @@ def hent_aktive_aktier_fra_sheet(sheet):
         if str(r.get("Aktiv", "")).upper() == "TRUE":
             aktive[str(r["Ticker"]).strip()] = str(r["Navn"]).strip()
     return aktive
+    
+def hent_eksterne_ai_svar(spreadsheet, ticker):
+    try:
+        ws = spreadsheet.worksheet("Ekstern_AI")
+        records = ws.get_all_records()
+        relevante = [r for r in records if str(r.get("Ticker", "")).strip() == ticker]
+        if not relevante:
+            return "Ingen eksterne vurderinger fra ChatGPT/Claude endnu."
+        tekst = ""
+        for r in relevante[-3:]:
+            tekst += f"- {r.get('Dato')} ({r.get('AI_Model')}): {r.get('Anbefaling')} (Kurs: {r.get('Kurs')}) -> {r.get('Begrundelse')}\n"
+        return tekst
+    except Exception:
+        return "Ingen eksterne vurderinger fra ChatGPT/Claude endnu."    
 
 
 socket.setdefaulttimeout(15)
@@ -154,7 +168,12 @@ for i, ticker in enumerate(C25_AKTIER):
             nyheder.append(entry.title)
 
         erfaring = hent_tidligere_erfaring(alle_tidligere_records, ticker, pris)
+        eksterne_svar = hent_eksterne_ai_svar(spreadsheet, ticker)
         prompt = f"""
+        EKSTERNE SECOND OPINIONS (ChatGPT / Claude):
+        {eksterne_svar}
+        (Tag hensyn til eventuelle uenigheder eller pointer fra ChatGPT/Claude i din vurdering).
+
         Du er en selvlærende aktieanalytiker. Analyser {firmanavn} ({ticker}) på fejlfrit dansk.
         
         NØGLETAL & TEKNIK:
