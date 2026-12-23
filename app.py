@@ -308,7 +308,7 @@ def kør_ai_analyse(ticker: str, noegletal: dict, nyheder: list):
     --- AKTUELLE NYHEDER ---
     {' | '.join(nyheder)}
     """
-      api_noegler = [
+    api_noegler = [
         st.secrets.get("GEMINI_API_KEY", ""),
         st.secrets.get("GEMINI_API_KEY_2", "")
     ]
